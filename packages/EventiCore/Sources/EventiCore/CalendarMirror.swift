@@ -41,7 +41,7 @@ public struct CalendarEntry: Equatable, Sendable {
     /// Timed events without an end: race time if known, else one hour.
     static func defaultDuration(_ e: Event, category: EventCategory) -> TimeInterval {
         let race = RaceMath.info(e, category: category)
-        if let t = race.final ?? race.target, t > 0 { return max(1_800, (t / 900).rounded(.up) * 900) }
+        if let t = race.result ?? race.target, t > 0 { return max(1_800, (t / 900).rounded(.up) * 900) }
         return 3_600
     }
 
@@ -53,7 +53,7 @@ public struct CalendarEntry: Equatable, Sendable {
             guard let v = e.value(f) else { continue }
             var text = f.kind == .link ? (v.text ?? "") : Format.value(v, of: f)
             if f.role == .targetTime, let p = race.targetPace { text += " (\(RaceMath.formatPace(p)))" }
-            if f.role == .finalTime, let p = race.finalPace { text += " (\(RaceMath.formatPace(p)))" }
+            if f.role == .finalTime, let p = race.resultPace { text += " (\(RaceMath.formatPace(p)))" }
             lines.append("\(f.name): \(text)")
         }
         let user = e.notes.trimmingCharacters(in: .whitespacesAndNewlines)

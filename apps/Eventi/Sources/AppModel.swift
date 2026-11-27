@@ -84,7 +84,7 @@ final class AppModel {
     private func scheduleSave() {
         saveTask?.cancel()
         let snapshot = data
-        let store = store
+        let store = self.store
         saveTask = Task.detached(priority: .utility) {
             try? await Task.sleep(for: .milliseconds(400))
             guard !Task.isCancelled else { return }

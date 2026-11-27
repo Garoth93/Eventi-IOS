@@ -314,7 +314,7 @@ struct EventRow: View {
         var parts = [Format.eventDate(event)]
         if cat.isRace {
             let race = RaceMath.info(event, category: cat)
-            if countdown.isPast, let f = race.final {
+            if countdown.isPast, let f = race.result {
                 parts.append("⏱ \(RaceMath.formatDuration(f))")
             } else if let km = race.km {
                 parts.append(RaceMath.distanceName(km) ?? "\(Format.number(km)) km")

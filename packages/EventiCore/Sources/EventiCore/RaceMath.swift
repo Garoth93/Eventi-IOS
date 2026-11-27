@@ -96,21 +96,21 @@ public enum RaceMath {
     public struct Info: Equatable, Sendable {
         public var km: Double?
         public var target: TimeInterval?
-        public var final: TimeInterval?
+        public var result: TimeInterval?
         public var bib: String?
         public var signup: URL?
 
         public var targetPace: TimeInterval? { km.flatMap { k in target.flatMap { RaceMath.pace(seconds: $0, km: k) } } }
-        public var finalPace: TimeInterval? { km.flatMap { k in final.flatMap { RaceMath.pace(seconds: $0, km: k) } } }
+        public var finalPace: TimeInterval? { km.flatMap { k in result.flatMap { RaceMath.pace(seconds: $0, km: k) } } }
         /// Final minus target (negative = better than planned).
-        public var delta: TimeInterval? { final.flatMap { f in target.map { f - $0 } } }
+        public var delta: TimeInterval? { result.flatMap { f in target.map { f - $0 } } }
     }
 
     public static func info(_ e: Event, category: EventCategory) -> Info {
         var i = Info()
         if let f = category.field(.distance) { i.km = e.value(f)?.number }
         if let f = category.field(.targetTime) { i.target = e.value(f)?.number }
-        if let f = category.field(.finalTime) { i.final = e.value(f)?.number }
+        if let f = category.field(.finalTime) { i.result = e.value(f)?.number }
         if let f = category.field(.bib) { i.bib = e.value(f)?.text }
         if let f = category.field(.signupLink), let t = e.value(f)?.text { i.signup = Links.url(t) }
         return i

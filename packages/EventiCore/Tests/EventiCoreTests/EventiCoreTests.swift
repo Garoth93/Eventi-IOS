@@ -216,7 +216,7 @@ final class DataOpsTests: XCTestCase {
         let i = RaceMath.info(copy, category: Presets.raceCategory)
         XCTAssertEqual(i.km, 21.0975)
         XCTAssertEqual(i.target, 6_300)
-        XCTAssertNil(i.final)
+        XCTAssertNil(i.result)
         XCTAssertNil(i.bib)
     }
 

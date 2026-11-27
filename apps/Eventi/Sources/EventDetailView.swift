@@ -160,9 +160,9 @@ struct EventDetailView: View {
                          label: race.targetPace.map { "obiettivo · \(RaceMath.formatPace($0))" } ?? "obiettivo",
                          icon: "target", tones: m3.tertiaryTones)
             }
-            if let f = race.final {
+            if let f = race.result {
                 StatTile(value: RaceMath.formatDuration(f),
-                         label: race.finalPace.map { "tempo reale · \(RaceMath.formatPace($0))" } ?? "tempo reale",
+                         label: race.resultPace.map { "tempo reale · \(RaceMath.formatPace($0))" } ?? "tempo reale",
                          icon: "stopwatch.fill", tones: m3.successTones)
             }
         }
@@ -179,7 +179,7 @@ struct EventDetailView: View {
                 }
                 .foregroundStyle(good ? m3.onSuccessContainer : m3.onWarningContainer)
             }
-        } else if countdown.isPast || countdown == .today, race.final == nil, cat.field(.finalTime) != nil {
+        } else if countdown.isPast || countdown == .today, race.result == nil, cat.field(.finalTime) != nil {
             Button { editing = EditorRequest(event: event) } label: {
                 M3Card(color: m3.primaryContainer) {
                     HStack(spacing: 12) {

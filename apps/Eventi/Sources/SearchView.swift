@@ -10,7 +10,7 @@ struct SearchView: View {
     @State private var category: UUID?
 
     var body: some View {
-        let results = results()
+        let found = results()
         ScreenScroll {
             if query.isEmpty && category == nil {
                 SectionTitle("Sfoglia per categoria")
@@ -38,12 +38,12 @@ struct SearchView: View {
                         Spacer()
                     }
                 }
-                if results.isEmpty {
+                if found.isEmpty {
                     EmptyStateView(icon: "magnifyingglass", title: "Nessun risultato",
                                    message: query.isEmpty ? "Nessun evento in questa categoria." : "Prova con un'altra parola: titolo, luogo, note o pettorale.")
                 } else {
-                    SectionTitle("Risultati", trailing: Format.events(results.count))
-                    ForEach(results) { e in
+                    SectionTitle("Risultati", trailing: Format.events(found.count))
+                    ForEach(found) { e in
                         NavigationLink(value: EventRoute(id: e.id)) { EventRow(event: e) }
                             .buttonStyle(PressableStyle())
                     }
