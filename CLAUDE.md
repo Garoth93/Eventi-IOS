@@ -1,0 +1,154 @@
+# CLAUDE.md — regole di lavoro per questa repo
+
+App iOS **nativa (Swift + SwiftUI)** sviluppata senza Mac: il codice viene
+scritto su Linux (Claude Code) e compilato **solo** su GitHub Actions con
+runner macOS. Non va su App Store: l'app arriva sull'iPhone con **TestFlight**
+(account Apple a pagamento, firma automatica in CI, `testflight.yml`); il
+`.ipa` non firmato per Sideloadly (`build-ipa.yml`) resta come ripiego.
+
+Stessa impostazione delle repo `Garoth93/tessere-IOS` (TestFlight, backup
+iCloud: procedure riusabili descritte nel suo CLAUDE.md), `Garoth93/montagna-360`
+(Cresta), `Garoth93/valigia-IOS`.
+
+## Vincoli fissi
+
+- Nativo vero: Swift/SwiftUI. Niente WebView, niente cross-platform.
+- Nessun `.xcodeproj` committato: generato in CI da `apps/<app>/project.yml`
+  con XcodeGen.
+- Mai committare segreti, certificati, profili, Team ID.
+- **Privacy**: mai committare dati personali (backup, export `.ics`, gare o
+  appuntamenti reali). I test usano solo dati sintetici (titoli `... TEST`).
+- Testi dell'app neutri, come un'app pubblica.
+- Dati solo locali: `Application Support/Eventi/eventi-data.json`. iCloud solo
+  come **backup in iCloud Drive** (niente CloudKit). Nessuna rete.
+- Firma solo in `testflight.yml` (automatica, chiave API App Store Connect).
+  `build-ipa.yml` compila senza firma (`CODE_SIGNING_ALLOWED=NO`).
+- Non modificare impostazioni della repo o secrets: spiegare all'utente cosa
+  configurare.
+
+## Struttura
+
+| App    | Package logica | Bundle ID             | Deployment target |
+|--------|----------------|-----------------------|-------------------|
+| Eventi | EventiCore     | `com.garoth93.eventi` | iOS 26.0 |
+
+Nessun widget e nessun App Group. Container iCloud `iCloud.com.garoth93.backup`
+spuntato a mano sull'App ID `com.garoth93.eventi` (l'API App Store Connect non
+può assegnarlo). EventKit non richiede capability: basta la descrizione
+d'uso in `Info.plist`.
+
+Package `EventiCore` (Foundation only, testato su Linux):
+
+- `Models.swift`: `EventCategory` (nome, colore, icona SF Symbol, campi),
+  `FieldDefinition` (`FieldKind` text/number/duration/date/link, unità,
+  `afterEvent`, `FieldRole` per i campi gara), `FieldValue`, `Event`
+  (valori per id campo, `deepLink` `eventi://event/<uuid>`), `Settings`,
+  `AppData`. Decodifica tollerante (campi nuovi facoltativi).
+- `Presets.swift`: categorie iniziali con id fissi ("Gare di corsa" con
+  distanza, tempo obiettivo, pettorale, link iscrizione, tempo reale; "Altri
+  eventi"), icone e colori offerti, distanze rapide.
+- `Countdown.swift` (giorni mancanti / trascorsi, eventi su più giorni, ora
+  legale), `EventQuery.swift` (prossimi, passati, filtro categorie, ricerca
+  senza accenti, gruppi per mese, `SummaryStats`), `MonthGrid.swift`
+  (settimane da lunedì), `RaceMath.swift` (tempi `h:mm:ss`, passo, scarto
+  dall'obiettivo, link), `Format.swift` (italiano).
+- `CalendarMirror.swift`: cosa scrivere nel Calendario (`CalendarEntry`:
+  titolo, date, note con i campi, link, avviso), intervallo e blocchi di
+  scansione (EventKit limita i predicati a ~4 anni).
+- `DataOps.swift`: upsert evento/categoria, duplica per l'anno dopo (senza
+  tempo reale e pettorale), elimina categoria spostando o eliminando gli
+  eventi, riordino, ripristino backup.
+- `CloudBackup.swift`: `BackupFile` (versione, `app == "Eventi"`),
+  `CloudBackupPlan` (nomi, pulizia, impronta).
+
+App (`apps/Eventi/Sources`): `AppModel` (`@Observable @MainActor`, unico
+punto di modifica `mutate`, salvataggio differito), `CalendarSyncService`
+(EventKit), `CloudBackupService`, viste. Tab: Riepilogo, Calendario,
+Impostazioni, Cerca (tab di ricerca iOS 26). Tema Material 3 Expressive da
+seme (`Shared/Theme.swift`, uguale a Cresta).
+
+### Calendario iPhone (EventKit)
+
+- Solo app → calendario. Calendario dedicato «Eventi», creato sull'account
+  iCloud se c'è (altrimenti quello predefinito o locale); id in
+  `UserDefaults` (dato del dispositivo, mai nel backup).
+- Ogni evento del calendario ha `url = eventi://event/<uuid>`: serve a
+  ritrovarlo, aggiornarlo, eliminarlo quando sparisce dall'app e togliere i
+  doppioni. Gli eventi inseriti a mano nel calendario «Eventi» non vengono
+  toccati.
+- Accesso completo (`requestFullAccessToEvents`, `NSCalendarsFullAccessUsageDescription`):
+  la sola scrittura non permette di creare il calendario né di rileggere.
+- Quando: dopo ogni modifica (1,5 s), all'apertura, su `EKEventStoreChanged`
+  (ignorando le proprie scritture), nel refresh in background.
+- Gli eventi «tutto il giorno» si confrontano per giorno (EventKit li salva
+  00:00–23:59:59), per non riscriverli a ogni passaggio.
+
+### Backup iCloud Drive
+
+Stessa procedura di `Garoth93/tessere-IOS`: container **condiviso**
+`iCloud.com.garoth93.backup`, sottocartella `Eventi` (in File: *iCloud Drive ›
+Backup › Eventi*).
+
+- `Eventi.entitlements` (container + `CloudDocuments`) usato da
+  `testflight.yml`; `Eventi.sideload.entitlements` vuoto, preferito da
+  `build-ipa.yml` (l'account gratuito non ha iCloud). `project.yml`:
+  `SystemCapabilities` `com.apple.iCloud`, `NSUbiquitousContainers` con
+  `NSUbiquitousContainerName: Backup`.
+- File: `Eventi-backup-yyyy-MM-dd.json` (uno al giorno, ultimi 30) +
+  `Eventi-backup-latest.json`. Logica pura in `CloudBackup.swift`, I/O in
+  `CloudBackupService.swift` (`NSFileCoordinator`, container risolto fuori dal
+  main thread, segnaposto `.<nome>.icloud`).
+- Quando: dopo le modifiche (8 s), all'uscita in background, nel
+  `BGAppRefreshTask` (`com.garoth93.eventi.refresh`). Un'app senza eventi non
+  sovrascrive mai i backup.
+- Ripristino: Impostazioni › Ripristina da iCloud (con conferma) e guidato al
+  primo avvio se l'app è vuota (chiesto una volta). L'interruttore del
+  Calendario resta quello del dispositivo.
+
+## Convenzioni di codice
+
+- Swift 5 language mode (`SWIFT_VERSION: 5.0`), tools-version 5.9 nel package.
+- Logica testabile nel package con test; nell'app solo UI e glue.
+- Stringhe UI in italiano. Target iOS 26.0: API SwiftUI di iOS 26 senza `#available`.
+- Nessuna dipendenza esterna.
+- Commit piccoli e descrittivi; niente identificatori di modello AI nei commit.
+
+## Xcode e runner
+
+- Runner `macos-26`, Xcode `26.6` (`XCODE_VERSION` in ogni workflow).
+- Test Linux: Docker `swift:6.0-noble`.
+
+## CI
+
+| Workflow | Trigger | Cosa fa |
+|----------|---------|---------|
+| `build-simulator.yml` | push, PR, manuale | build per Simulator, mostra gli errori di compilazione |
+| `build-ipa.yml` | push su `main`/`claude/**`, manuale | build Release senza firma, `.ipa` come artifact (30 giorni) |
+| `test-linux.yml` | push, PR, manuale | `swift test` dei package |
+| `testflight.yml` | manuale, push su `main`/`claude/**` (solo `apps/`, `packages/`), ogni ~60 giorni | archive firmato + export App Store + upload su TestFlight |
+
+### TestFlight
+
+Procedura identica a `Garoth93/tessere-IOS`:
+
+- secrets della repo: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (chiave API
+  App Store Connect, ruolo Admin), `APPLE_TEAM_ID`;
+- App ID `com.garoth93.eventi` e scheda App Store Connect creati a mano; i
+  profili li crea `xcodebuild -allowProvisioningUpdates`. Il container iCloud
+  va spuntato a mano sull'App ID;
+- `project.yml` con firma vuota (la imposta il workflow), `SystemCapabilities`
+  sul target, `UIRequiresFullScreen: true` (errore 90474), icona 1024 senza
+  trasparenza (`scripts/make-icon.py`);
+- build number = `github.run_number`; `MARKETING_VERSION` si alza a mano;
+- step "App ID capabilities" (`scripts/asc_bundle_ids.py --delete-stale
+  --container iCloud.com.garoth93.backup`) stampa le capability ed elimina i
+  profili senza il container (Xcode li ricrea); il certificato di sviluppo
+  creato sul runner viene revocato (`scripts/asc_revoke_certs.py`).
+
+## Regole di lavoro (per Claude)
+
+1. Dopo ogni push controllare la CI e correggere fino a build verde; riportare
+   l'esito reale con il link al run.
+2. Non si vede l'interfaccia: nelle scelte grafiche ambigue usare il
+   comportamento standard e dire cosa verificare sul telefono.
+3. Test in locale: `docker run --rm -v "$PWD":/src -w /src swift:6.0-noble swift test --package-path packages/EventiCore`
