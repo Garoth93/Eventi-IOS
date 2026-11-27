@@ -53,7 +53,7 @@ public struct CalendarEntry: Equatable, Sendable {
             guard let v = e.value(f) else { continue }
             var text = f.kind == .link ? (v.text ?? "") : Format.value(v, of: f)
             if f.role == .targetTime, let p = race.targetPace { text += " (\(RaceMath.formatPace(p)))" }
-            if f.role == .finalTime, let p = race.resultPace { text += " (\(RaceMath.formatPace(p)))" }
+            if f.role == .finalTime, let p = race.finalPace { text += " (\(RaceMath.formatPace(p)))" }
             lines.append("\(f.name): \(text)")
         }
         let user = e.notes.trimmingCharacters(in: .whitespacesAndNewlines)

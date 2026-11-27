@@ -162,7 +162,7 @@ struct EventDetailView: View {
             }
             if let f = race.result {
                 StatTile(value: RaceMath.formatDuration(f),
-                         label: race.resultPace.map { "tempo reale · \(RaceMath.formatPace($0))" } ?? "tempo reale",
+                         label: race.finalPace.map { "tempo reale · \(RaceMath.formatPace($0))" } ?? "tempo reale",
                          icon: "stopwatch.fill", tones: m3.successTones)
             }
         }
