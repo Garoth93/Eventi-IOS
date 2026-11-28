@@ -93,6 +93,10 @@ public enum Format {
             return v.number.map(RaceMath.formatDuration) ?? ""
         case .date:
             return v.date.map(dayMonthYear) ?? ""
+        case .attachments:
+            let files = v.files ?? []
+            if files.count == 1 { return files[0].name }
+            return files.isEmpty ? "" : "\(files.count) file: " + files.map(\.name).joined(separator: ", ")
         }
     }
 

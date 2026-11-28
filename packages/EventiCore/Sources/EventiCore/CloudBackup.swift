@@ -21,6 +21,9 @@ public struct BackupFile: Codable, Equatable, Sendable {
         try JSONFileStore<BackupFile>.encoder(compact: compact).encode(self)
     }
 
+    /// Attachment files the backup needs next to the JSON.
+    public var attachmentNames: Set<String> { AttachmentPlan.storedNames(in: data) }
+
     public static func decode(_ data: Data) throws -> BackupFile {
         let file: BackupFile
         do {
@@ -60,6 +63,8 @@ public enum CloudBackupPlan {
     public static let latestName = "Eventi-backup-latest.json"
     public static let prefix = "Eventi-backup-"
     public static let keepDaily = 30
+    /// Attachments, uploaded once (they never change).
+    public static let attachmentsFolder = "attachments"
 
     public struct Entry: Equatable, Sendable, Identifiable {
         public var id: String { name }

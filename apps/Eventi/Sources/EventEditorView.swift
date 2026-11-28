@@ -112,7 +112,11 @@ struct EventEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Annulla", systemImage: "xmark") { dismiss() }
+                    Button("Annulla", systemImage: "xmark") {
+                        // Files attached and then abandoned are not kept.
+                        AttachmentStore.pruneOrphans(model.data)
+                        dismiss()
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Salva", systemImage: "checkmark") { save() }
@@ -236,6 +240,11 @@ struct EventEditorView: View {
                     Text(hint).font(.footnote).foregroundStyle(.secondary).padding(.leading, 40)
                 }
             }
+        case .attachments:
+            AttachmentsInput(field: f, files: Binding(
+                get: { draft.value(f)?.files ?? [] },
+                set: { draft.set($0.isEmpty ? nil : .files($0), for: f) }
+            ))
         case .date:
             LabeledField(name: f.name, icon: f.kind.icon) {
                 if let d = draft.value(f)?.date {
@@ -263,7 +272,7 @@ struct EventEditorView: View {
         case .text, .link: return v.text ?? ""
         case .number: return v.number.map { Format.number($0, maxDecimals: 4) } ?? ""
         case .duration: return v.number.map(RaceMath.formatDuration) ?? ""
-        case .date: return ""
+        case .date, .attachments: return ""
         }
     }
 
@@ -310,10 +319,11 @@ struct EventEditorView: View {
             case .text, .link: e.set(t.isEmpty ? nil : .text(t), for: f)
             case .number: e.set(Format.parseNumber(t).map { FieldValue.number($0) }, for: f)
             case .duration: e.set(RaceMath.parseDuration(t).map { FieldValue.number($0) }, for: f)
-            case .date: break // already in the draft
+            case .date, .attachments: break // already in the draft
             }
         }
         model.save(e)
+        AttachmentStore.pruneOrphans(model.data)
         dismiss()
     }
 }

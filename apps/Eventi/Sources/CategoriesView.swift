@@ -31,7 +31,7 @@ struct CategoriesView: View {
                 }
                 .onMove { from, to in model.mutate(sync: false) { $0.moveCategories(from: from, to: to) } }
             } footer: {
-                Text("Ogni categoria ha colore, icona e campi propri (testo, numero, tempo, data, link). Trascina per cambiare l'ordine.")
+                Text("Ogni categoria ha colore, icona e campi propri (testo, numero, tempo, data, link, allegati). Trascina per cambiare l'ordine.")
             }
             Section {
                 Button {

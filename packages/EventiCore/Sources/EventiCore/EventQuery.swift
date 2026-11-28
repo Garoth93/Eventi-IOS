@@ -42,6 +42,7 @@ public enum EventQuery {
         for f in cat.fields {
             guard let v = e.value(f) else { continue }
             if let t = v.text { parts.append(t) }
+            if let files = v.files { parts.append(contentsOf: files.map(\.name)) }
             if f.kind == .number, let n = v.number { parts.append(Format.number(n)) }
         }
         return normalize(parts.joined(separator: " "))

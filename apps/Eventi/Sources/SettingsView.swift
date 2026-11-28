@@ -67,7 +67,7 @@ struct SettingsView: View {
             } header: { Text("Backup iCloud") } footer: {
                 Text(cloud.available == false
                      ? "iCloud Drive non disponibile: serve l'accesso a iCloud con iCloud Drive attivo."
-                     : "In File › iCloud Drive › Backup › Eventi: un file al giorno (ultimi 30) più l'ultimo. I dati restano solo sul telefono e nel tuo iCloud Drive.")
+                     : "In File › iCloud Drive › Backup › Eventi: un file al giorno (ultimi 30) più l'ultimo, con gli allegati. I dati restano solo sul telefono e nel tuo iCloud Drive.")
             }
 
             Section {
@@ -77,7 +77,7 @@ struct SettingsView: View {
                 Button { pickRestore = true } label: { Label("Ripristina da file", systemImage: "arrow.counterclockwise") }
                 Button(role: .destructive) { confirmDelete = true } label: { Label("Elimina tutti gli eventi", systemImage: "trash") }
             } header: { Text("Backup su file") } footer: {
-                Text("Un file JSON con eventi, categorie e impostazioni, da salvare dove vuoi.")
+                Text("Un file JSON con eventi, categorie e impostazioni, da salvare dove vuoi. Gli allegati (PDF, foto) sono solo nel backup iCloud.")
             }
 
             Section("Informazioni") {

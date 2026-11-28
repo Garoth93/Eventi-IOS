@@ -21,7 +21,9 @@ Sviluppata senza Mac: compilata da GitHub Actions e distribuita con
   (scorri per cambiare mese, tocca un giorno per vederne gli eventi) oppure
   il mese come lista.
 - **Categorie parametrizzabili** — nome, colore, icona e campi extra a scelta:
-  testo, numero (con unità), tempo `h:mm:ss`, data, link; i campi "a evento
+  testo, numero (con unità), tempo `h:mm:ss`, data, link, **allegati** (PDF,
+  foto, video, qualsiasi file: uno o più per campo, anteprima con Quick Look e
+  condivisione); i campi "a evento
   concluso" compaiono in una sezione a parte. Preconfigurata **Gare di
   corsa**: distanza (scorciatoie 5K, 10K, mezza, maratona), tempo obiettivo
   con passo al km, pettorale, link iscrizione, tempo reale con scarto

@@ -329,3 +329,65 @@ final class CalendarAndBackupTests: XCTestCase {
         XCTAssertEqual(d.settings.calendarAlarm, .oneDay)
     }
 }
+
+final class AttachmentTests: XCTestCase {
+    func category() -> EventCategory {
+        var c = Presets.raceCategory
+        c.fields.append(FieldDefinition(name: "Documenti", kind: .attachments))
+        return c
+    }
+
+    func testNamesAndKinds() {
+        let id = UUID(uuidString: "00000000-0000-4000-8000-000000000001")!
+        let a = Attachment(id: id, name: "../Certificato TEST.PDF", size: 2_048)
+        XCTAssertEqual(a.name, "Certificato TEST.PDF")
+        XCTAssertEqual(a.storedName, "00000000-0000-4000-8000-000000000001.pdf")
+        XCTAssertEqual(a.kind, .pdf)
+        XCTAssertEqual(AttachmentKind(fileName: "x.HEIC"), .image)
+        XCTAssertEqual(AttachmentKind(fileName: "senza estensione"), .other)
+        XCTAssertEqual(AttachmentPlan.storedName(id: id, originalName: "nota"), id.uuidString)
+        XCTAssertEqual(AttachmentPlan.cleanName("   "), "File")
+        XCTAssertEqual(AttachmentPlan.formatSize(512), "512 byte")
+        XCTAssertEqual(AttachmentPlan.formatSize(2_048), "2 KB")
+        XCTAssertTrue(AttachmentPlan.photoName(index: 2, ext: "HEIC").hasSuffix(" 2.heic"))
+    }
+
+    func testValueEmptinessAndFormat() {
+        let field = FieldDefinition(name: "Documenti", kind: .attachments)
+        XCTAssertTrue(FieldValue.files([]).isEmpty)
+        let one = FieldValue.files([Attachment(name: "Iscrizione TEST.pdf", size: 10)])
+        XCTAssertFalse(one.isEmpty)
+        XCTAssertEqual(Format.value(one, of: field), "Iscrizione TEST.pdf")
+        let two = FieldValue.files([Attachment(name: "a.pdf", size: 1), Attachment(name: "b.jpg", size: 1)])
+        XCTAssertEqual(Format.value(two, of: field), "2 file: a.pdf, b.jpg")
+    }
+
+    func testOrphansSearchAndBackup() {
+        var d = AppData.initial()
+        let cat = category()
+        d.upsert(cat)
+        let kept = Attachment(name: "Pettorale TEST.jpg", size: 100)
+        var e = Synthetic.race("Gara TEST", on: Synthetic.date(2027, 5, 1))
+        e.set(.files([kept]), for: cat.fields.last!)
+        d.upsert(e)
+        XCTAssertEqual(d.events[0].values.count, 1, "attachment value survives upsert")
+
+        XCTAssertEqual(AttachmentPlan.orphans(existing: [kept.storedName, "vecchio.pdf", ".DS_Store"], data: d), ["vecchio.pdf"])
+        XCTAssertEqual(BackupFile(data: d).attachmentNames, [kept.storedName])
+        XCTAssertEqual(AttachmentPlan.missing([kept.storedName], existing: [".\(kept.storedName).icloud"]), [])
+        XCTAssertEqual(AttachmentPlan.missing([kept.storedName], existing: []), [kept.storedName])
+        XCTAssertEqual(EventQuery.search("pettorale test", in: d).count, 1, "file names are searchable")
+
+        d.deleteEvent(e.id)
+        XCTAssertEqual(AttachmentPlan.orphans(existing: [kept.storedName], data: d), [kept.storedName])
+    }
+
+    func testAttachmentDecodingIsTolerant() throws {
+        let json = #"{"name":"x.pdf"}"#
+        let a = try JSONFileStore<Attachment>.decoder.decode(Attachment.self, from: Data(json.utf8))
+        XCTAssertTrue(a.storedName.hasSuffix(".pdf"))
+        let old = #"{"text":"ciao"}"#
+        let v = try JSONFileStore<FieldValue>.decoder.decode(FieldValue.self, from: Data(old.utf8))
+        XCTAssertNil(v.files)
+    }
+}

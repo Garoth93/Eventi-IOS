@@ -41,7 +41,11 @@ struct EventDetailView: View {
                 M3Card(padding: 6) {
                     VStack(spacing: 0) {
                         ForEach(shown) { f in
-                            fieldRow(f, value: event.value(f)!)
+                            if f.kind == .attachments {
+                                AttachmentsList(field: f, files: event.value(f)?.files ?? [])
+                            } else {
+                                fieldRow(f, value: event.value(f)!)
+                            }
                             if f.id != shown.last?.id { Divider().padding(.leading, 56) }
                         }
                     }

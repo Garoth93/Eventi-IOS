@@ -40,7 +40,7 @@ d'uso in `Info.plist`.
 Package `EventiCore` (Foundation only, testato su Linux):
 
 - `Models.swift`: `EventCategory` (nome, colore, icona SF Symbol, campi),
-  `FieldDefinition` (`FieldKind` text/number/duration/date/link, unità,
+  `FieldDefinition` (`FieldKind` text/number/duration/date/link/attachments, unità,
   `afterEvent`, `FieldRole` per i campi gara), `FieldValue`, `Event`
   (valori per id campo, `deepLink` `eventi://event/<uuid>`), `Settings`,
   `AppData`. Decodifica tollerante (campi nuovi facoltativi).
@@ -60,6 +60,21 @@ Package `EventiCore` (Foundation only, testato su Linux):
   eventi, riordino, ripristino backup.
 - `CloudBackup.swift`: `BackupFile` (versione, `app == "Eventi"`),
   `CloudBackupPlan` (nomi, pulizia, impronta).
+- `Attachments.swift`: `Attachment` (nome mostrato, `storedName`
+  `<uuid>.<ext>`, dimensione), `AttachmentKind` (icona per tipo),
+  `AttachmentPlan` (nomi puliti, limite 50 MB, file orfani, file da caricare).
+
+### Allegati
+
+- Campo di tipo `attachments`: uno o più file per campo (`FieldValue.files`).
+  File in `Application Support/Eventi/attachments/<uuid>.<ext>`, immutabili.
+- Import da Foto (`PhotosPicker`, foto e video) e da File (`fileImporter`,
+  PDF e qualsiasi tipo, copia con `NSFileCoordinator`). Anteprima con
+  `quickLookPreview`, condivisione con `ShareLink` (`AttachmentStore.swift`).
+- I file non più citati dai dati vengono eliminati all'avvio, dopo
+  salvataggio/annulla dell'editor e dopo l'eliminazione di un evento.
+- Backup iCloud: `attachments/` accanto ai JSON, caricati una volta sola;
+  il ripristino li riscarica. Il backup su file JSON non li contiene.
 
 App (`apps/Eventi/Sources`): `AppModel` (`@Observable @MainActor`, unico
 punto di modifica `mutate`, salvataggio differito), `CalendarSyncService`
@@ -95,7 +110,7 @@ Backup › Eventi*).
   `SystemCapabilities` `com.apple.iCloud`, `NSUbiquitousContainers` con
   `NSUbiquitousContainerName: Backup`.
 - File: `Eventi-backup-yyyy-MM-dd.json` (uno al giorno, ultimi 30) +
-  `Eventi-backup-latest.json`. Logica pura in `CloudBackup.swift`, I/O in
+  `Eventi-backup-latest.json` + cartella `attachments/`. Logica pura in `CloudBackup.swift`, I/O in
   `CloudBackupService.swift` (`NSFileCoordinator`, container risolto fuori dal
   main thread, segnaposto `.<nome>.icloud`).
 - Quando: dopo le modifiche (8 s), all'uscita in background, nel

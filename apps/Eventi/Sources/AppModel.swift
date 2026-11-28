@@ -67,8 +67,11 @@ final class AppModel {
             try? FileManager.default.removeItem(at: aside)
             try? FileManager.default.copyItem(at: AppFiles.data, to: aside)
             errorMessage = "I dati salvati non sono leggibili: ne ho messo una copia da parte. Puoi ripristinare un backup da Impostazioni."
+            isLoaded = true
+            return
         }
         isLoaded = true
+        AttachmentStore.pruneOrphans(data)
     }
 
     /// Single entry point for changes. `sync: false` for UI-only state
@@ -140,6 +143,7 @@ final class AppModel {
 
     func delete(_ event: Event) {
         mutate { $0.deleteEvent(event.id) }
+        AttachmentStore.pruneOrphans(data)
         if openedEventID == event.id { openedEventID = nil }
         show("Evento eliminato", icon: "trash.fill", style: .info)
     }
@@ -195,6 +199,7 @@ final class AppModel {
             d.settings = keepSettings
             d.settings.filterCategoryIDs = []
         }
+        AttachmentStore.pruneOrphans(data)
         show("Dati eliminati", icon: "trash.fill", style: .info)
     }
 

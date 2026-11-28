@@ -40,7 +40,8 @@ final class CloudBackupService {
             guard let container = FileManager.default.url(forUbiquityContainerIdentifier: CloudBackupPlan.containerID) else { return nil }
             let folder = container.appendingPathComponent("Documents", isDirectory: true)
                 .appendingPathComponent(CloudBackupPlan.folderName, isDirectory: true)
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try? FileManager.default.createDirectory(at: folder.appendingPathComponent(CloudBackupPlan.attachmentsFolder, isDirectory: true),
+                                                     withIntermediateDirectories: true)
             return folder
         }.value
     }
@@ -79,8 +80,17 @@ final class CloudBackupService {
         }
         available = true
         let now = Date()
+        let attachments = file.attachmentNames
+        let localAttachments = AttachmentStore.folder
         let result = await Task.detached(priority: .utility) { () -> String? in
             do {
+                // Attachments never change: upload only the ones not in iCloud yet.
+                let remote = folder.appendingPathComponent(CloudBackupPlan.attachmentsFolder)
+                let existing = (try? FileManager.default.contentsOfDirectory(atPath: remote.path)) ?? []
+                for name in AttachmentPlan.missing(attachments, existing: existing) {
+                    guard let d = try? Data(contentsOf: localAttachments.appendingPathComponent(name)) else { continue }
+                    try Self.coordinatedWrite(d, to: remote.appendingPathComponent(name))
+                }
                 try Self.coordinatedWrite(data, to: folder.appendingPathComponent(CloudBackupPlan.dailyName(for: now)))
                 try Self.coordinatedWrite(data, to: folder.appendingPathComponent(CloudBackupPlan.latestName))
                 let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
@@ -159,12 +169,25 @@ final class CloudBackupService {
         return try BackupFile.decode(data)
     }
 
-    /// Replaces the app data with the backup.
+    /// Replaces the app data with the backup and downloads its attachments.
     func restore(_ entry: CloudBackupPlan.Entry) async {
         isWorking = true
         defer { isWorking = false }
         do {
             let file = try await load(entry)
+            guard let folder = await Self.folderURL() else { throw BackupError.unreadable }
+            let names = Array(file.attachmentNames)
+            let local = AttachmentStore.folder
+            await Task.detached(priority: .userInitiated) {
+                let remote = folder.appendingPathComponent(CloudBackupPlan.attachmentsFolder)
+                // Ask iCloud for everything first, then read file by file.
+                for n in names { try? FileManager.default.startDownloadingUbiquitousItem(at: remote.appendingPathComponent(n)) }
+                for n in names where !FileManager.default.fileExists(atPath: local.appendingPathComponent(n).path) {
+                    if let d = await Self.coordinatedRead(remote.appendingPathComponent(n), attempts: 40) {
+                        try? d.write(to: local.appendingPathComponent(n), options: .atomic)
+                    }
+                }
+            }.value
             model.restore(file)
             // The restored content is already in iCloud: no need to rewrite it.
             UserDefaults.standard.set(CloudBackupPlan.fingerprint(BackupFile(data: model.data)), forKey: Keys.fingerprint)
@@ -233,7 +256,7 @@ struct CloudRestoreView: View {
                 } header: {
                     Text("Backup in iCloud Drive › Backup › Eventi")
                 } footer: {
-                    Text("Il ripristino sostituisce eventi e categorie dell'app con quelli del backup.")
+                    Text("Il ripristino sostituisce eventi e categorie dell'app con quelli del backup, allegati compresi.")
                 }
                 if let preview, choice != nil {
                     Section {

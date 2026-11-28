@@ -4,7 +4,7 @@ import Foundation
 
 /// Type of an extra field of a category.
 public enum FieldKind: String, Codable, CaseIterable, Sendable, Identifiable {
-    case text, number, duration, date, link
+    case text, number, duration, date, link, attachments
 
     public var id: String { rawValue }
 
@@ -15,6 +15,7 @@ public enum FieldKind: String, Codable, CaseIterable, Sendable, Identifiable {
         case .duration: return "Tempo (h:mm:ss)"
         case .date: return "Data"
         case .link: return "Link"
+        case .attachments: return "Allegati (PDF, foto, file)"
         }
     }
 
@@ -25,6 +26,7 @@ public enum FieldKind: String, Codable, CaseIterable, Sendable, Identifiable {
         case .duration: return "stopwatch"
         case .date: return "calendar"
         case .link: return "link"
+        case .attachments: return "paperclip"
         }
     }
 }
@@ -67,17 +69,21 @@ public struct FieldDefinition: Codable, Equatable, Hashable, Identifiable, Senda
 }
 
 /// Value of an extra field. Text and links use `text`, numbers and
-/// durations (seconds) use `number`, dates use `date`.
+/// durations (seconds) use `number`, dates use `date`, attachments `files`.
 public struct FieldValue: Codable, Equatable, Hashable, Sendable {
     public var text: String?
     public var number: Double?
     public var date: Date?
+    public var files: [Attachment]?
 
-    public init(text: String? = nil, number: Double? = nil, date: Date? = nil) {
+    public init(text: String? = nil, number: Double? = nil, date: Date? = nil, files: [Attachment]? = nil) {
         self.text = text
         self.number = number
         self.date = date
+        self.files = files
     }
+
+    public static func files(_ f: [Attachment]) -> FieldValue { FieldValue(files: f) }
 
     public static func text(_ s: String) -> FieldValue { FieldValue(text: s) }
     public static func number(_ n: Double) -> FieldValue { FieldValue(number: n) }
@@ -85,6 +91,7 @@ public struct FieldValue: Codable, Equatable, Hashable, Sendable {
 
     public var isEmpty: Bool {
         (text?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true) && number == nil && date == nil
+            && (files?.isEmpty ?? true)
     }
 }
 
