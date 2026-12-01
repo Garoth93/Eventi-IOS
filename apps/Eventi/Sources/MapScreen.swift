@@ -24,6 +24,11 @@ struct MapScreen: View {
     @State private var didIntro = false
     /// Set while the app moves the camera itself (not a user gesture).
     @State private var flying = false
+    /// Heights of the glass controls, given to the map as safe area so its
+    /// own labels (legal notice, compass) and the camera center avoid them.
+    @State private var topHeight: CGFloat = 96
+    @State private var bottomHeight: CGFloat = 160
+    @Namespace private var mapScope
 
     static func globeCamera(longitude: Double, latitude: Double = 22) -> MapCamera {
         MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: latitude, longitude: longitude),
@@ -37,7 +42,47 @@ struct MapScreen: View {
         let route = settings.mapRoute && settings.mapFilter != .past ? MapLogic.route(events, now: model.now) : []
         let unlocated = events.filter { !$0.location.isEmpty && $0.place == nil }.count
 
-        Map(position: $position, selection: $selectedID) {
+        ZStack {
+            map(pins: pins, route: route)
+                .safeAreaPadding(.top, topHeight + 8)
+                .safeAreaPadding(.bottom, bottomHeight + 8)
+
+            // Controls stay inside the safe area: below the status bar,
+            // above the tab bar.
+            VStack(spacing: 10) {
+                topBar(pins: pins, route: route, unlocated: unlocated)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topHeight = $0 }
+                HStack {
+                    Spacer()
+                    sideButtons(pins: pins)
+                }
+                Spacer(minLength: 0)
+                bottomPanel(pins: pins, events: events)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bottomHeight = $0 }
+            }
+        }
+        .mapScope(mapScope)
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(for: EventRoute.self) { EventDetailView(eventID: $0.id) }
+        .task {
+            await geo.resolveMissing()
+        }
+        .task(id: model.mapFocusID) {
+            if let id = model.mapFocusID, let e = model.data.event(id) {
+                didIntro = true
+                model.mapFocusID = nil
+                try? await Task.sleep(for: .milliseconds(300))
+                fly(to: e, select: true)
+            }
+        }
+        .onAppear { if !didIntro { intro(pins: pins) } }
+        .onDisappear { stopSpin() }
+        .sensoryFeedback(.selection, trigger: selectedID)
+    }
+
+    private func map(pins: [Event], route: [GeoPlace]) -> some View {
+        let settings = model.data.settings
+        return Map(position: $position, selection: $selectedID, scope: mapScope) {
             if !route.isEmpty {
                 MapPolyline(coordinates: route.map(\.coordinate), contourStyle: .geodesic)
                     .stroke(LinearGradient(colors: [m3.primary, m3.tertiary, m3.primary], startPoint: .leading, endPoint: .trailing),
@@ -56,35 +101,14 @@ struct MapScreen: View {
         .mapStyle(settings.mapSatellite
                   ? .hybrid(elevation: .realistic, pointsOfInterest: .excludingAll)
                   : .standard(elevation: .realistic, emphasis: .muted, pointsOfInterest: .excludingAll))
-        .mapControls {
-            MapCompass()
-            MapScaleView()
-        }
+        // The compass lives in the side column (scope); only the scale here.
+        .mapControls { MapScaleView() }
         .onMapCameraChange(frequency: .onEnd) { ctx in lastCamera = ctx.camera }
         .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in stopSpin() })
         .onChange(of: selectedID) { _, id in
             guard let id, !flying, let e = model.data.event(id) else { return }
             fly(to: e, select: false)
         }
-        .overlay(alignment: .top) { topBar(pins: pins, route: route, unlocated: unlocated) }
-        .overlay(alignment: .trailing) { sideButtons(pins: pins) }
-        .safeAreaInset(edge: .bottom) { bottomPanel(pins: pins, events: events) }
-        .toolbar(.hidden, for: .navigationBar)
-        .navigationDestination(for: EventRoute.self) { EventDetailView(eventID: $0.id) }
-        .task {
-            await geo.resolveMissing()
-        }
-        .task(id: model.mapFocusID) {
-            if let id = model.mapFocusID, let e = model.data.event(id) {
-                didIntro = true
-                model.mapFocusID = nil
-                try? await Task.sleep(for: .milliseconds(300))
-                fly(to: e, select: true)
-            }
-        }
-        .onAppear { if !didIntro { intro(pins: pins) } }
-        .onDisappear { stopSpin() }
-        .sensoryFeedback(.selection, trigger: selectedID)
     }
 
     // MARK: Camera
@@ -162,9 +186,10 @@ struct MapScreen: View {
                     Button {
                         withAnimation(.m3Spatial) { model.mutate(sync: false) { $0.settings.mapFilter = f } }
                     } label: {
-                        Label(f.title, systemImage: f.icon)
+                        Text(f.title)
                             .font(.m3LabelLarge)
-                            .padding(.horizontal, 14)
+                            .lineLimit(1)
+                            .padding(.horizontal, 16)
                             .frame(height: 38)
                             .foregroundStyle(on ? m3.onPrimary : Color.primary)
                             .background(on ? m3.primary : Color.clear, in: Capsule())
@@ -238,6 +263,8 @@ struct MapScreen: View {
     private func sideButtons(pins: [Event]) -> some View {
         let s = model.data.settings
         return VStack(spacing: 10) {
+            MapCompass(scope: mapScope)
+                .mapControlVisibility(.automatic)
             roundButton(isSpinning ? "pause.fill" : "globe.europe.africa.fill", label: isSpinning ? "Ferma la rotazione" : "Fai girare la Terra", on: isSpinning) {
                 if isSpinning { stopSpin() } else { selectedID = nil; startSpin() }
             }
@@ -251,7 +278,6 @@ struct MapScreen: View {
             }
         }
         .padding(.trailing, 12)
-        .padding(.top, 40)
     }
 
     private func roundButton(_ icon: String, label: String, on: Bool, action: @escaping () -> Void) -> some View {
