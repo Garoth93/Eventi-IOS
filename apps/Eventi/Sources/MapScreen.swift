@@ -46,7 +46,8 @@ struct MapScreen: View {
             // `pins` only holds events with valid coordinates.
             ForEach(pins) { e in
                 Annotation(e.title.isEmpty ? model.data.category(of: e).name : e.title, coordinate: e.place!.coordinate, anchor: .bottom) {
-                    EventPin(event: e, selected: selectedID == e.id)
+                    EventPin(event: e, category: model.data.category(of: e), tones: m3.tones(model.data.category(of: e).colorHex),
+                             now: model.now, selected: selectedID == e.id)
                 }
                 .tag(e.id)
                 .annotationTitles(.hidden)
@@ -319,18 +320,23 @@ struct MapScreen: View {
 
 /// Pin on the globe: category color and icon, a halo pulsing faster as the
 /// day gets closer; past events are smaller and dimmed.
+///
+/// Annotation content is hosted by MapKit outside the normal view tree and
+/// does not reliably receive the app's environment objects: everything the
+/// pin needs is passed in (reading `AppModel` from the environment here
+/// crashed the app).
 struct EventPin: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.m3) private var m3
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let event: Event
+    let category: EventCategory
+    let tones: Tones
+    let now: Date
     let selected: Bool
     @State private var pulse = false
 
     var body: some View {
-        let cat = model.data.category(of: event)
-        let tones = m3.tones(cat.colorHex)
-        let countdown = Countdown(event: event, now: model.now)
+        let cat = category
+        let countdown = Countdown(event: event, now: now)
         let past = countdown.isPast
         let urgency = MapLogic.urgency(countdown)
         let size: CGFloat = past ? 30 : 38

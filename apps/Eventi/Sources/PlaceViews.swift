@@ -124,7 +124,7 @@ struct PlaceMapCard: View {
         VStack(spacing: 0) {
             Map(initialPosition: .camera(MapCamera(centerCoordinate: place.coordinate, distance: 5_000, heading: 20, pitch: 60))) {
                 Annotation(event.title, coordinate: place.coordinate, anchor: .bottom) {
-                    EventPin(event: event, selected: false)
+                    EventPin(event: event, category: cat, tones: tones, now: model.now, selected: false)
                 }
                 .annotationTitles(.hidden)
             }
