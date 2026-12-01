@@ -51,6 +51,7 @@ targets:
       - package: EventiCore
         product: EventiCore
       - sdk: EventKit.framework
+      - sdk: MapKit.framework
       - sdk: BackgroundTasks.framework
     settings:
       base:

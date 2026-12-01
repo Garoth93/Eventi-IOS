@@ -10,6 +10,8 @@ public struct CalendarEntry: Equatable, Sendable {
     public var end: Date
     public var allDay: Bool
     public var location: String
+    /// Coordinates of the place, when found (the Calendar shows a map).
+    public var place: GeoPlace?
     public var notes: String
     public var url: URL
     /// Alert offset from the start (seconds), nil for none.
@@ -33,6 +35,7 @@ public struct CalendarEntry: Equatable, Sendable {
             }
         }
         location = e.location
+        place = e.place?.isValid == true ? e.place : nil
         url = e.deepLink
         alarmOffset = alarm.offset(allDay: e.allDay)
         notes = CalendarEntry.notes(e, category: category)

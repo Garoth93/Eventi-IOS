@@ -20,6 +20,12 @@ Sviluppata senza Mac: compilata da GitHub Actions e distribuita con
 - **Calendario** — mese a griglia con le barre colorate per categoria
   (scorri per cambiare mese, tocca un giorno per vederne gli eventi) oppure
   il mese come lista.
+- **Mappa** — globo 3D satellitare che ruota e poi vola sul prossimo evento:
+  ogni evento con un luogo ha il suo segnaposto colorato, che pulsa più
+  forte quando la data si avvicina; passati attenuati, filtro Futuri / Passati /
+  Tutti e per categoria, percorso della stagione con i km di viaggio,
+  carosello delle schede. Il luogo scritto nell'evento viene cercato da solo
+  (una volta, poi resta salvato) o scelto a mano sulla mappa.
 - **Categorie parametrizzabili** — nome, colore, icona e campi extra a scelta:
   testo, numero (con unità), tempo `h:mm:ss`, data, link, **allegati** (PDF,
   foto, video, qualsiasi file: uno o più per campo, anteprima con Quick Look e

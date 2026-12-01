@@ -27,6 +27,10 @@ struct EventDetailView: View {
         return ScreenScroll {
             header(event, cat: cat, tones: tones, countdown: countdown)
 
+            if let place = event.place, place.isValid {
+                PlaceMapCard(event: event, place: place)
+            }
+
             if cat.isRace {
                 raceCard(event, cat: cat, tones: tones, countdown: countdown)
             }
@@ -131,7 +135,7 @@ struct EventDetailView: View {
                 Label(dateText(event), systemImage: "calendar")
                 if !event.location.isEmpty {
                     Button {
-                        if let url = mapsURL(event.location) { openURL(url) }
+                        if let url = event.place.flatMap(PlaceMapCard.directionsURL) ?? mapsURL(event.location) { openURL(url) }
                     } label: {
                         Label(event.location, systemImage: "mappin.and.ellipse").multilineTextAlignment(.leading)
                     }

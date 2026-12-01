@@ -1,4 +1,5 @@
 import EventKit
+import CoreLocation
 import SwiftUI
 import UIKit
 import EventiCore
@@ -206,7 +207,18 @@ final class CalendarSyncService {
             set(curStart, Optional(entry.start)) { ek.startDate = entry.start }
             set(curEnd, Optional(entry.end)) { ek.endDate = entry.end }
         }
-        set(ek.location ?? "", entry.location) { ek.location = entry.location.isEmpty ? nil : entry.location }
+        if let p = entry.place {
+            let current = ek.structuredLocation?.geoLocation?.coordinate
+            let same = current.map { abs($0.latitude - p.latitude) < 1e-5 && abs($0.longitude - p.longitude) < 1e-5 } ?? false
+            if !same || (ek.location ?? "") != entry.location {
+                let loc = EKStructuredLocation(title: entry.location)
+                loc.geoLocation = CLLocation(latitude: p.latitude, longitude: p.longitude)
+                ek.structuredLocation = loc
+                changed = true
+            }
+        } else {
+            set(ek.location ?? "", entry.location) { ek.location = entry.location.isEmpty ? nil : entry.location }
+        }
         set(ek.notes ?? "", entry.notes) { ek.notes = entry.notes }
         set(ek.url, Optional(entry.url)) { ek.url = entry.url }
         let currentAlarms = (ek.alarms ?? []).map(\.relativeOffset)

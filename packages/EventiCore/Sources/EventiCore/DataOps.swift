@@ -9,6 +9,7 @@ extension AppData {
         e.title = e.title.trimmingCharacters(in: .whitespacesAndNewlines)
         e.location = e.location.trimmingCharacters(in: .whitespacesAndNewlines)
         if let end = e.end, end < e.start { e.end = nil }
+        if e.location.isEmpty { e.place = nil }
         if let cat = category(e.categoryID) {
             let keep = Set(cat.fields.map(\.id.uuidString))
             e.values = e.values.filter { keep.contains($0.key) && !$0.value.isEmpty }

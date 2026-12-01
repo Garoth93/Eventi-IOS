@@ -391,3 +391,70 @@ final class AttachmentTests: XCTestCase {
         XCTAssertNil(v.files)
     }
 }
+
+final class MapLogicTests: XCTestCase {
+    let cal = Synthetic.cal
+    let now = Synthetic.date(2026, 12, 1, 10)
+    // Synthetic coordinates, invented around 10°N 20°E.
+    let a = GeoPlace(latitude: 10, longitude: 20, label: "Luogo A TEST", query: "Luogo A")
+    let b = GeoPlace(latitude: 11, longitude: 21, label: "Luogo B TEST", query: "Luogo B")
+
+    func event(_ title: String, _ day: Date, place: GeoPlace?, location: String = "Luogo A") -> Event {
+        var e = Event(title: title, categoryID: Presets.otherCategoryID, start: day, location: location)
+        e.place = place
+        return e
+    }
+
+    func testNeedsGeocoding() {
+        XCTAssertFalse(MapLogic.needsGeocoding(event("X", now, place: nil, location: "  ")))
+        XCTAssertTrue(MapLogic.needsGeocoding(event("X", now, place: nil)))
+        XCTAssertFalse(MapLogic.needsGeocoding(event("X", now, place: a, location: "  luogo   A ")), "same text, other spacing/case")
+        XCTAssertTrue(MapLogic.needsGeocoding(event("X", now, place: a, location: "Luogo C")), "text changed")
+    }
+
+    func testPinsAndRoute() {
+        let events = [
+            event("Futuro 2 TEST", Synthetic.date(2027, 3, 1), place: b),
+            event("Futuro 1 TEST", Synthetic.date(2027, 1, 1), place: a),
+            event("Passato TEST", Synthetic.date(2026, 5, 1), place: a),
+            event("Senza luogo TEST", Synthetic.date(2027, 2, 1), place: nil)
+        ]
+        XCTAssertEqual(MapLogic.pins(events, filter: .upcoming, now: now, calendar: cal).map(\.title), ["Futuro 1 TEST", "Futuro 2 TEST"])
+        XCTAssertEqual(MapLogic.pins(events, filter: .past, now: now, calendar: cal).map(\.title), ["Passato TEST"])
+        XCTAssertEqual(MapLogic.pins(events, filter: .all, now: now, calendar: cal).count, 3)
+        XCTAssertEqual(MapLogic.route(events, now: now, calendar: cal).map(\.label), ["Luogo A TEST", "Luogo B TEST"])
+        XCTAssertEqual(MapLogic.route(Array(events.prefix(1)), now: now, calendar: cal), [], "one place, no route")
+    }
+
+    func testGeometry() {
+        XCTAssertEqual(MapLogic.distanceKm(a, a), 0, accuracy: 0.001)
+        XCTAssertEqual(MapLogic.distanceKm(a, b), 155, accuracy: 3)
+        let west = GeoPlace(latitude: 0, longitude: 179, label: "", query: "")
+        let east = GeoPlace(latitude: 0, longitude: -179, label: "", query: "")
+        let c = MapLogic.center([west, east])!
+        XCTAssertEqual(abs(c.longitude), 180, accuracy: 0.01, "center across the antimeridian")
+        XCTAssertEqual(MapLogic.cameraDistance([a]), 800_000)
+        XCTAssertGreaterThan(MapLogic.cameraDistance([a, GeoPlace(latitude: -30, longitude: 150, label: "", query: "")]), 5_000_000)
+        XCTAssertEqual(MapLogic.distinctPlaces([a, a, b]), 2)
+    }
+
+    func testUrgency() {
+        XCTAssertEqual(MapLogic.urgency(.today), 1)
+        XCTAssertEqual(MapLogic.urgency(.upcoming(days: 1)), 1)
+        XCTAssertEqual(MapLogic.urgency(.upcoming(days: 61)), 0)
+        XCTAssertEqual(MapLogic.urgency(.past(days: 3)), 0)
+    }
+
+    func testPlaceSurvivesUpsertAndBackup() throws {
+        var d = AppData.initial()
+        d.upsert(event("TEST", Synthetic.date(2027, 1, 1), place: a))
+        XCTAssertEqual(d.events[0].place, a)
+        var cleared = d.events[0]
+        cleared.location = " "
+        d.upsert(cleared)
+        XCTAssertNil(d.events[0].place, "no place text, no coordinates")
+        d.events[0].place = b
+        let back = try BackupFile.decode(try BackupFile(data: d, now: Synthetic.date(2026, 12, 1)).encoded())
+        XCTAssertEqual(back.data.events[0].place, b)
+    }
+}

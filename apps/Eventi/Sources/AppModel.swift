@@ -2,7 +2,7 @@ import SwiftUI
 import EventiCore
 
 enum AppTab: Hashable {
-    case summary, calendar, settings, search
+    case summary, calendar, map, settings, search
 }
 
 /// Where the app keeps its data (Application Support, not visible in Files).
@@ -39,6 +39,8 @@ final class AppModel {
     var editor: EditorRequest?
     /// Event opened from a deep link (eventi://event/<id>) or from search.
     var openedEventID: UUID?
+    /// Event to fly to when the Map tab opens.
+    var mapFocusID: UUID?
     var toast: Toast?
     var errorMessage: String?
     /// "Now", refreshed when the app comes back to the foreground and at midnight.
@@ -81,7 +83,10 @@ final class AppModel {
         data.revision += 1
         scheduleSave()
         CloudBackupService.shared.schedule()
-        if sync { CalendarSyncService.shared.schedule() }
+        if sync {
+            CalendarSyncService.shared.schedule()
+            GeocodingService.shared.schedule()
+        }
     }
 
     private func scheduleSave() {
@@ -111,6 +116,7 @@ final class AppModel {
             scheduleMidnightRefresh()
             CalendarSyncService.shared.refreshStatus()
             CalendarSyncService.shared.schedule(delay: 1)
+            GeocodingService.shared.schedule()
             Task { await CloudBackupService.shared.offerRestoreIfNeeded() }
         } else {
             saveNow()

@@ -36,6 +36,7 @@ struct EventiApp: App {
     @State private var model = AppModel.shared
     @State private var cloud = CloudBackupService.shared
     @State private var calendar = CalendarSyncService.shared
+    @State private var geocoding = GeocodingService.shared
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
@@ -44,6 +45,7 @@ struct EventiApp: App {
                 .environment(model)
                 .environment(cloud)
                 .environment(calendar)
+                .environment(geocoding)
                 .onOpenURL { model.handle(url: $0) }
         }
         .onChange(of: scenePhase) { _, phase in

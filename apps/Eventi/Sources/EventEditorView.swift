@@ -77,6 +77,7 @@ struct EventEditorView: View {
                 Section("Luogo") {
                     TextField("Città, indirizzo o luogo", text: $draft.location)
                         .textContentType(.fullStreetAddress)
+                    PlaceStatusRow(draft: $draft)
                 }
 
                 let before = cat.fields.filter { !$0.afterEvent }

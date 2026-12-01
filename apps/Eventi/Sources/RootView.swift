@@ -21,6 +21,9 @@ struct RootView: View {
             Tab("Calendario", systemImage: "calendar", value: AppTab.calendar) {
                 NavigationStack { CalendarScreen() }
             }
+            Tab("Mappa", systemImage: "globe.europe.africa.fill", value: AppTab.map) {
+                NavigationStack { MapScreen() }
+            }
             Tab("Impostazioni", systemImage: "gearshape.fill", value: AppTab.settings) {
                 NavigationStack { SettingsView() }
             }

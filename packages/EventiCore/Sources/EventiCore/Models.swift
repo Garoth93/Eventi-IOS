@@ -145,6 +145,8 @@ public struct Event: Codable, Equatable, Hashable, Identifiable, Sendable {
     public var values: [String: FieldValue]
     public var createdAt: Date
     public var updatedAt: Date
+    /// Coordinates of `location`, found once and kept (map, offline).
+    public var place: GeoPlace?
 
     public init(id: UUID = UUID(), title: String, categoryID: UUID, start: Date, end: Date? = nil, allDay: Bool = true,
                 location: String = "", notes: String = "", values: [String: FieldValue] = [:], now: Date = Date()) {
@@ -159,6 +161,7 @@ public struct Event: Codable, Equatable, Hashable, Identifiable, Sendable {
         self.values = values
         self.createdAt = now
         self.updatedAt = now
+        self.place = nil
     }
 
     public init(from decoder: Decoder) throws {
@@ -174,6 +177,7 @@ public struct Event: Codable, Equatable, Hashable, Identifiable, Sendable {
         values = try c.decodeIfPresent([String: FieldValue].self, forKey: .values) ?? [:]
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? start
         updatedAt = try c.decodeIfPresent(Date.self, forKey: .updatedAt) ?? createdAt
+        place = try? c.decodeIfPresent(GeoPlace.self, forKey: .place)
     }
 
     public func value(_ field: FieldDefinition) -> FieldValue? {
@@ -252,6 +256,10 @@ public struct Settings: Codable, Equatable, Sendable {
     public var calendarSync: Bool = false
     public var calendarAlarm: CalendarAlarm = .oneDay
     public var cloudBackup: Bool = true
+    /// Map tab: which events, satellite or standard map, season route.
+    public var mapFilter: MapFilter = .upcoming
+    public var mapSatellite: Bool = true
+    public var mapRoute: Bool = true
 
     public init() {}
 
@@ -265,6 +273,9 @@ public struct Settings: Codable, Equatable, Sendable {
         calendarSync = try c.decodeIfPresent(Bool.self, forKey: .calendarSync) ?? d.calendarSync
         calendarAlarm = (try? c.decodeIfPresent(CalendarAlarm.self, forKey: .calendarAlarm)) ?? d.calendarAlarm
         cloudBackup = try c.decodeIfPresent(Bool.self, forKey: .cloudBackup) ?? d.cloudBackup
+        mapFilter = (try? c.decodeIfPresent(MapFilter.self, forKey: .mapFilter)) ?? d.mapFilter
+        mapSatellite = try c.decodeIfPresent(Bool.self, forKey: .mapSatellite) ?? d.mapSatellite
+        mapRoute = try c.decodeIfPresent(Bool.self, forKey: .mapRoute) ?? d.mapRoute
     }
 }
 

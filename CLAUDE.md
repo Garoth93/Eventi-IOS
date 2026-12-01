@@ -20,7 +20,9 @@ iCloud: procedure riusabili descritte nel suo CLAUDE.md), `Garoth93/montagna-360
   appuntamenti reali). I test usano solo dati sintetici (titoli `... TEST`).
 - Testi dell'app neutri, come un'app pubblica.
 - Dati solo locali: `Application Support/Eventi/eventi-data.json`. iCloud solo
-  come **backup in iCloud Drive** (niente CloudKit). Nessuna rete.
+  come **backup in iCloud Drive** (niente CloudKit). Rete solo verso Apple
+  per MapKit (immagini del globo e ricerca dei luoghi, gratuite e senza
+  chiave); nessun altro servizio.
 - Firma solo in `testflight.yml` (automatica, chiave API App Store Connect).
   `build-ipa.yml` compila senza firma (`CODE_SIGNING_ALLOWED=NO`).
 - Non modificare impostazioni della repo o secrets: spiegare all'utente cosa
@@ -60,9 +62,30 @@ Package `EventiCore` (Foundation only, testato su Linux):
   eventi, riordino, ripristino backup.
 - `CloudBackup.swift`: `BackupFile` (versione, `app == "Eventi"`),
   `CloudBackupPlan` (nomi, pulizia, impronta).
+- `Geo.swift`: `GeoPlace` (coordinate del luogo + testo da cui sono state
+  trovate, `manual`), `MapFilter` (futuri/passati/tutti), `MapLogic`
+  (serve cercare il luogo?, segnaposti, percorso della stagione, urgenza
+  della pulsazione, distanze, centro sulla sfera e distanza camera).
 - `Attachments.swift`: `Attachment` (nome mostrato, `storedName`
   `<uuid>.<ext>`, dimensione), `AttachmentKind` (icona per tipo),
   `AttachmentPlan` (nomi puliti, limite 50 MB, file orfani, file da caricare).
+
+### Mappa (tab «Mappa»)
+
+- `MapScreen.swift`: globo 3D MapKit (`.hybrid`/`.standard` con
+  `elevation: .realistic`). All'apertura la Terra ruota (camera spostata
+  ~30 volte al secondo, si ferma al primo tocco) e poi vola sul prossimo
+  evento; niente rotazione con Riduci movimento. Segnaposti per categoria con
+  alone che pulsa più veloce quando l'evento è vicino, passati attenuati;
+  percorso tratteggiato geodetico tra i prossimi eventi; carosello in basso;
+  controlli in Liquid Glass (`glassEffect`).
+- Coordinate: `GeocodingService` (MKLocalSearch, una richiesta alla volta con
+  pausa) le cerca una volta e le salva in `Event.place` (vanno nel backup).
+  Se il testo del luogo cambia, si ricerca; i testi senza risultato non si
+  riprovano fino al riavvio. Scelta manuale: `LocationPickerView` (risultati
+  o tocco sulla mappa). Nel dettaglio `PlaceMapCard` (mappa 3D, «Mostra sul
+  globo», indicazioni). Nel Calendario iPhone l'evento riceve la posizione
+  (`EKStructuredLocation`).
 
 ### Allegati
 
