@@ -6,16 +6,10 @@ extension GeoPlace {
     var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: latitude, longitude: longitude) }
 }
 
-/// Live camera, written on every frame without re-rendering the view: used to
-/// freeze the globe exactly where it is when the rotation is stopped.
-private final class CameraBox {
-    var camera: MapCamera?
-}
-
-/// The globe of the events (same approach as the Ricettario globe): a
-/// satellite Earth that turns by itself in slow animated slices, a glass
-/// bubble on every event with a place, tap to fly there and see the event in
-/// a sheet. Few controls: the stats on top, rotation and filters in the bar.
+/// The globe of the events (same approach as the Ricettario globe, without
+/// the automatic rotation): a satellite Earth, a glass bubble on every event
+/// with a place, tap to fly there and see the event in a sheet. Few
+/// controls: the stats on top, filters in the bar.
 struct MapScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(GeocodingService.self) private var geo
@@ -23,17 +17,13 @@ struct MapScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     static let farDistance: Double = 26_000_000
-    static let spinLatitude: Double = 30
+    static let globeLatitude: Double = 30
 
     @State private var position: MapCameraPosition = .camera(MapScreen.globe(longitude: 12))
-    @State private var center = CLLocationCoordinate2D(latitude: MapScreen.spinLatitude, longitude: 12)
-    @State private var spinning = false
-    @State private var spinTask: Task<Void, Never>?
     @State private var selected: Event?
-    @State private var live = CameraBox()
 
     static func globe(longitude: Double) -> MapCamera {
-        MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: spinLatitude, longitude: longitude),
+        MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: globeLatitude, longitude: longitude),
                   distance: farDistance, heading: 0, pitch: 0)
     }
 
@@ -60,11 +50,6 @@ struct MapScreen: View {
         }
         .mapStyle(settings.mapSatellite ? .imagery(elevation: .realistic) : .standard(elevation: .realistic, pointsOfInterest: .excludingAll))
         .mapControls { MapCompass() }
-        .onMapCameraChange(frequency: .continuous) { ctx in live.camera = ctx.camera }
-        .onMapCameraChange(frequency: .onEnd) { ctx in center = ctx.camera.centerCoordinate }
-        // Only a real drag or pinch stops the rotation (a tap does not).
-        .simultaneousGesture(DragGesture(minimumDistance: 6).onChanged { _ in stopSpin(freeze: false) })
-        .simultaneousGesture(MagnifyGesture().onChanged { _ in stopSpin(freeze: false) })
         .overlay(alignment: .top) { header(pins: pins, events: events, route: route) }
         // The map itself already draws under the bars; the overlays stay in
         // the safe area (below the navigation bar, above the tab bar).
@@ -74,10 +59,6 @@ struct MapScreen: View {
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button { spinning ? stopSpin(freeze: true) : resetAndSpin() } label: {
-                    Image(systemName: spinning ? "pause.fill" : "globe.europe.africa.fill")
-                }
-                .accessibilityLabel(spinning ? "Ferma la rotazione" : "Torna al globo e fai girare la Terra")
                 filterMenu
             }
         }
@@ -101,8 +82,6 @@ struct MapScreen: View {
             try? await Task.sleep(for: .milliseconds(300))
             focus(e)
         }
-        .onAppear { if model.mapFocusID == nil && selected == nil { startSpin(after: 0.8) } }
-        .onDisappear { stopSpin(freeze: false) }
     }
 
     // MARK: Overlays
@@ -223,7 +202,6 @@ struct MapScreen: View {
 
     private func focus(_ e: Event) {
         guard let p = e.place else { return }
-        stopSpin(freeze: false)
         // Camera a bit south of the place: the sheet covers the lower part.
         let camera = MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: p.latitude - 1.2, longitude: p.longitude),
                                distance: 900_000, heading: 0, pitch: 30)
@@ -231,43 +209,6 @@ struct MapScreen: View {
         selected = e
     }
 
-    private func resetAndSpin() {
-        selected = nil
-        withAnimation(.easeInOut(duration: 1.5)) {
-            position = .camera(Self.globe(longitude: center.longitude))
-        }
-        startSpin(after: 1.6)
-    }
-
-    /// Slow rotation: the camera moves east 20° every 4 s (animated slices),
-    /// so pinch and drag stay free and stopping is immediate.
-    private func startSpin(after delay: Double) {
-        guard !reduceMotion else { spinning = false; return }
-        spinTask?.cancel()
-        spinning = true
-        spinTask = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(delay))
-            var lon = live.camera?.centerCoordinate.longitude ?? center.longitude
-            while !Task.isCancelled && spinning {
-                lon += 20
-                if lon > 180 { lon -= 360 }
-                withAnimation(.linear(duration: 4)) { position = .camera(Self.globe(longitude: lon)) }
-                try? await Task.sleep(for: .seconds(4))
-            }
-        }
-    }
-
-    /// `freeze`: also stop the slice in progress where the globe is now
-    /// (pause button); a gesture already takes over the camera by itself.
-    private func stopSpin(freeze: Bool) {
-        guard spinning else { return }
-        spinning = false
-        spinTask?.cancel()
-        spinTask = nil
-        if freeze, let camera = live.camera {
-            withAnimation(.easeOut(duration: 0.35)) { position = .camera(camera) }
-        }
-    }
 }
 
 /// Glass bubble of an event: category icon and days left/ago; tinted with

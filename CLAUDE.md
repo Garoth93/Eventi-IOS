@@ -73,16 +73,13 @@ Package `EventiCore` (Foundation only, testato su Linux):
 ### Mappa (tab «Mappa»)
 
 - `MapScreen.swift`: stessa impostazione del globo di `Garoth93/Ricette-IOS`
-  (`GlobeView`). Globo satellitare MapKit (`.imagery(elevation: .realistic)`,
-  o standard dal menu), rotazione a fette animate (20° ogni 4 s, mai
-  aggiornamenti della camera a ogni fotogramma: bloccavano zoom e pausa), si
-  ferma con trascinamento o pinch (non col tocco) o con pausa, che congela la
-  camera dove si trova (`CameraBox` aggiornato da `onMapCameraChange(.continuous)`).
+  (`GlobeView`), **senza rotazione automatica** (tolta: il pulsante play non
+  funzionava bene). Globo satellitare MapKit (`.imagery(elevation: .realistic)`,
+  o standard dal menu), zoom e trascinamento liberi.
   Bolle in vetro per evento (`EventBubble`: icona categoria + giorni, colore
   della categoria se futuro, scuro se passato, punto luminoso), tocco = volo +
   foglio `EventMapSheet` (detent 40%, mappa ancora usabile) con «Apri evento»
-  (`AppModel.mapPath`). In alto solo le statistiche in vetro; pausa/rotazione
-  e menu filtri (futuri/passati/tutti, categorie, percorso, satellite) nella
+  (`AppModel.mapPath`). In alto solo le statistiche in vetro; menu filtri (futuri/passati/tutti, categorie, percorso, satellite) nella
   barra di navigazione; in basso chip degli eventi. Percorso tratteggiato
   geodetico tra i prossimi eventi. Le annotazioni MapKit non ricevono gli
   oggetti d'ambiente: alle bolle e a `EventPin` si passa tutto.
