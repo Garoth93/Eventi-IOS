@@ -72,13 +72,20 @@ Package `EventiCore` (Foundation only, testato su Linux):
 
 ### Mappa (tab «Mappa»)
 
-- `MapScreen.swift`: globo 3D MapKit (`.hybrid`/`.standard` con
-  `elevation: .realistic`). All'apertura la Terra ruota (camera spostata
-  ~30 volte al secondo, si ferma al primo tocco) e poi vola sul prossimo
-  evento; niente rotazione con Riduci movimento. Segnaposti per categoria con
-  alone che pulsa più veloce quando l'evento è vicino, passati attenuati;
-  percorso tratteggiato geodetico tra i prossimi eventi; carosello in basso;
-  controlli in Liquid Glass (`glassEffect`).
+- `MapScreen.swift`: stessa impostazione del globo di `Garoth93/Ricette-IOS`
+  (`GlobeView`). Globo satellitare MapKit (`.imagery(elevation: .realistic)`,
+  o standard dal menu), rotazione a fette animate (20° ogni 4 s, mai
+  aggiornamenti della camera a ogni fotogramma: bloccavano zoom e pausa), si
+  ferma con trascinamento o pinch (non col tocco) o con pausa, che congela la
+  camera dove si trova (`CameraBox` aggiornato da `onMapCameraChange(.continuous)`).
+  Bolle in vetro per evento (`EventBubble`: icona categoria + giorni, colore
+  della categoria se futuro, scuro se passato, punto luminoso), tocco = volo +
+  foglio `EventMapSheet` (detent 40%, mappa ancora usabile) con «Apri evento»
+  (`AppModel.mapPath`). In alto solo le statistiche in vetro; pausa/rotazione
+  e menu filtri (futuri/passati/tutti, categorie, percorso, satellite) nella
+  barra di navigazione; in basso chip degli eventi. Percorso tratteggiato
+  geodetico tra i prossimi eventi. Le annotazioni MapKit non ricevono gli
+  oggetti d'ambiente: alle bolle e a `EventPin` si passa tutto.
 - Coordinate: `GeocodingService` (MKLocalSearch, una richiesta alla volta con
   pausa) le cerca una volta e le salva in `Event.place` (vanno nel backup).
   Se il testo del luogo cambia, si ricerca; i testi senza risultato non si

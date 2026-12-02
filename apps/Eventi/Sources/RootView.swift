@@ -22,7 +22,7 @@ struct RootView: View {
                 NavigationStack { CalendarScreen() }
             }
             Tab("Mappa", systemImage: "globe.europe.africa.fill", value: AppTab.map) {
-                NavigationStack { MapScreen() }
+                NavigationStack(path: $model.mapPath) { MapScreen() }
             }
             Tab("Impostazioni", systemImage: "gearshape.fill", value: AppTab.settings) {
                 NavigationStack { SettingsView() }

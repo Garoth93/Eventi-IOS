@@ -41,6 +41,8 @@ final class AppModel {
     var openedEventID: UUID?
     /// Event to fly to when the Map tab opens.
     var mapFocusID: UUID?
+    /// Navigation of the Map tab (the event sheet pushes the detail here).
+    var mapPath: [EventRoute] = []
     var toast: Toast?
     var errorMessage: String?
     /// "Now", refreshed when the app comes back to the foreground and at midnight.
