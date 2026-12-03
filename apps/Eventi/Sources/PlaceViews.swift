@@ -177,40 +177,34 @@ struct PlaceMapCard: View {
 struct PlaceStatusRow: View {
     @Environment(GeocodingService.self) private var geo
     @Environment(\.m3) private var m3
-    @Binding var draft: Event
-    @State private var picking = false
+    let draft: Event
+    /// Opens the place picker. The sheet lives on the whole editor, not on
+    /// this row: a sheet attached to a Form row closed itself right away when
+    /// the keyboard went down and the Form redrew the row.
+    let onChoose: () -> Void
 
     var body: some View {
         let q = MapLogic.normalizedQuery(draft.location)
-        Group {
-            if let p = draft.place, p.isValid, p.query == q, !q.isEmpty {
-                HStack(spacing: 10) {
-                    Image(systemName: p.manual ? "mappin.circle.fill" : "checkmark.seal.fill").foregroundStyle(m3.primary)
-                    Text(p.label).font(.footnote).lineLimit(2)
-                    Spacer()
-                    Button("Cambia") { picking = true }.font(.footnote.weight(.semibold))
-                }
-            } else if !q.isEmpty {
-                HStack(spacing: 10) {
-                    Image(systemName: geo.wasNotFound(draft.location) ? "questionmark.circle" : "mappin.and.ellipse")
-                        .foregroundStyle(.secondary)
-                    Text(geo.wasNotFound(draft.location) ? "Luogo non trovato sulla mappa." : "Verrà cercato sulla mappa al salvataggio.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                    Spacer()
-                    Button("Scegli") { picking = true }.font(.footnote.weight(.semibold))
-                }
-            } else {
-                Button { picking = true } label: {
-                    Label("Scegli sulla mappa", systemImage: "map").font(.footnote.weight(.semibold))
-                }
+        if let p = draft.place, p.isValid, p.query == q, !q.isEmpty {
+            HStack(spacing: 10) {
+                Image(systemName: p.manual ? "mappin.circle.fill" : "checkmark.seal.fill").foregroundStyle(m3.primary)
+                Text(p.label).font(.footnote).lineLimit(2)
+                Spacer()
+                Button("Cambia", action: onChoose).font(.footnote.weight(.semibold))
             }
-        }
-        .sheet(isPresented: $picking) {
-            LocationPickerView(initialQuery: draft.location, current: draft.place) { r in
-                if draft.location.trimmingCharacters(in: .whitespaces).isEmpty { draft.location = r.name }
-                draft.place = r.geoPlace(query: draft.location, manual: true)
+        } else if !q.isEmpty {
+            HStack(spacing: 10) {
+                Image(systemName: geo.wasNotFound(draft.location) ? "questionmark.circle" : "mappin.and.ellipse")
+                    .foregroundStyle(.secondary)
+                Text(geo.wasNotFound(draft.location) ? "Luogo non trovato sulla mappa." : "Verrà cercato sulla mappa al salvataggio.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                Spacer()
+                Button("Scegli", action: onChoose).font(.footnote.weight(.semibold))
             }
-            .presentationCornerRadius(32)
+        } else {
+            Button(action: onChoose) {
+                Label("Scegli sulla mappa", systemImage: "map").font(.footnote.weight(.semibold))
+            }
         }
     }
 }

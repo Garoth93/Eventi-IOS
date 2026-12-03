@@ -15,6 +15,7 @@ struct EventEditorView: View {
     @State private var texts: [UUID: String] = [:]
     @State private var confirmDelete = false
     @State private var showCategories = false
+    @State private var showPlacePicker = false
     @FocusState private var titleFocused: Bool
 
     init(request: EditorRequest) {
@@ -77,7 +78,7 @@ struct EventEditorView: View {
                 Section("Luogo") {
                     TextField("Città, indirizzo o luogo", text: $draft.location)
                         .textContentType(.fullStreetAddress)
-                    PlaceStatusRow(draft: $draft)
+                    PlaceStatusRow(draft: draft) { choosePlace() }
                 }
 
                 let before = cat.fields.filter { !$0.afterEvent }
@@ -130,6 +131,13 @@ struct EventEditorView: View {
                     dismiss()
                 }
             }
+            .sheet(isPresented: $showPlacePicker) {
+                LocationPickerView(initialQuery: draft.location, current: draft.place) { r in
+                    if draft.location.trimmingCharacters(in: .whitespaces).isEmpty { draft.location = r.name }
+                    draft.place = r.geoPlace(query: draft.location, manual: true)
+                }
+                .presentationCornerRadius(32)
+            }
             .sheet(isPresented: $showCategories) {
                 NavigationStack {
                     CategoriesView()
@@ -149,6 +157,17 @@ struct EventEditorView: View {
             }
         }
         .tint(tones.accent)
+    }
+
+    /// Closes the keyboard first and opens the picker once the Form has
+    /// settled (opening it while the keyboard was going down closed it).
+    private func choosePlace() {
+        titleFocused = false
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        Task {
+            try? await Task.sleep(for: .milliseconds(250))
+            showPlacePicker = true
+        }
     }
 
     // MARK: Dates
