@@ -70,6 +70,22 @@ Package `EventiCore` (Foundation only, testato su Linux):
   `<uuid>.<ext>`, dimensione), `AttachmentKind` (icona per tipo),
   `AttachmentPlan` (nomi puliti, limite 50 MB, file orfani, file da caricare).
 
+### Grafica (Material 3 Expressive)
+
+- `Shared/Expressive.swift`: libreria di forme (`ShapeSpec` + `MorphShape`,
+  una sola formula polare superellisse × smerli, quindi ogni forma si
+  trasforma in un'altra con un'animazione: cookie, clover, flower, sunny,
+  gem, squircle…; `ShapeSpec.forKey` dà una forma fissa per categoria),
+  numeri enfatizzati larghi (`Font.m3Numeral`, `.width(.expanded)`),
+  `WavyProgress` (barra ondulata animata), `ShapeLoader` (caricamento a forme
+  che cambiano), `RowPosition` (liste a segmenti: angoli grandi fuori,
+  piccoli dentro, 3 pt tra le righe), `ConnectedButtonGroup`, `FABMenu`
+  (pulsante + che si apre in un menu, una voce per categoria:
+  `NewEventFAB`), `SquishStyle` (pressione con schiacciamento).
+- Riepilogo: hero con forme decorative che ruotano, numero gigante, barra
+  ondulata dell'attesa (`DayMath.waitProgress`, da quando l'evento è stato
+  aggiunto al giorno); eventi in `EventGroup`.
+
 ### Mappa (tab «Mappa»)
 
 - `MapScreen.swift`: stessa impostazione del globo di `Garoth93/Ricette-IOS`

@@ -106,7 +106,7 @@ struct MapScreen: View {
 
             if geo.pending > 0 {
                 HStack(spacing: 6) {
-                    ProgressView().controlSize(.mini)
+                    ShapeLoader(color: m3.primary, size: 18)
                     Text(geo.pending == 1 ? "Cerco 1 luogo…" : "Cerco \(geo.pending) luoghi…").font(.m3LabelMedium)
                 }
                 .padding(.horizontal, 12).padding(.vertical, 6)
@@ -272,7 +272,8 @@ struct EventMapSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .center, spacing: 12) {
-                    IconBadge(icon: cat.icon, tones: tones, size: 52, cookie: true, filled: !countdown.isPast)
+                    ShapedIcon(icon: cat.icon, shape: .cookie9, fill: countdown.isPast ? m3.surfaceContainerHighest : tones.accent,
+                               foreground: countdown.isPast ? m3.onSurfaceVariant : tones.onAccent, size: 54)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(event.title.isEmpty ? cat.name : event.title).font(.m3HeadlineSmall).lineLimit(2)
                         Text(Format.eventDate(event)).font(.m3LabelMedium).foregroundStyle(m3.onSurfaceVariant)

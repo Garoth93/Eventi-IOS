@@ -114,40 +114,65 @@ struct EventDetailView: View {
 
     private func header(_ event: Event, cat: EventCategory, tones: Tones, countdown: Countdown) -> some View {
         let hero = countdown.hero
-        return VStack(alignment: .leading, spacing: 16) {
+        let progress = DayMath.waitProgress(event, now: model.now)
+        return VStack(alignment: .leading, spacing: 18) {
             HStack(spacing: 12) {
-                IconBadge(icon: cat.icon, tones: tones, size: 56, cookie: true, filled: true)
+                ShapedIcon(icon: cat.icon, shape: .cookie9, fill: tones.accent, foreground: tones.onAccent, size: 60)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(cat.name).font(.m3LabelLarge).foregroundStyle(tones.onContainer.opacity(0.8))
+                    Text(cat.name.uppercased()).font(.m3LabelMedium).tracking(1.5).foregroundStyle(tones.onContainer.opacity(0.8))
                     Text(event.title.isEmpty ? cat.name : event.title)
-                        .font(.m3HeadlineMedium).foregroundStyle(tones.onContainer)
+                        .font(.m3HeadlineEmphasized).foregroundStyle(tones.onContainer)
+                        .minimumScaleFactor(0.7)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(alignment: .lastTextBaseline, spacing: 10) {
                 Text(hero.value)
-                    .font(.system(size: 72, weight: .black, design: .rounded))
-                    .minimumScaleFactor(0.5).lineLimit(1)
-                Text(hero.caption).font(.m3TitleLarge)
+                    .font(.m3Numeral(hero.value.count > 4 ? 60 : 96))
+                    .minimumScaleFactor(0.4).lineLimit(1)
+                    .contentTransition(.numericText())
+                Text(hero.caption).font(.m3TitleEmphasized).padding(.bottom, 12)
             }
             .foregroundStyle(tones.onContainer)
-            VStack(alignment: .leading, spacing: 8) {
-                Label(dateText(event), systemImage: "calendar")
+            if !countdown.isPast {
+                WavyProgress(value: progress, color: tones.accent, track: tones.onContainer.opacity(0.18))
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                infoLine(dateText(event), icon: "calendar", tones: tones)
                 if !event.location.isEmpty {
                     Button {
                         if let url = event.place.flatMap(PlaceMapCard.directionsURL) ?? mapsURL(event.location) { openURL(url) }
                     } label: {
-                        Label(event.location, systemImage: "mappin.and.ellipse").multilineTextAlignment(.leading)
+                        infoLine(event.location, icon: "mappin.and.ellipse", tones: tones)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(SquishStyle())
                 }
             }
-            .font(.m3BodyLarge)
-            .foregroundStyle(tones.onContainer)
         }
-        .padding(22)
+        .padding(24)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(tones.container, in: ExpressiveShape(corner: 40))
+        .background {
+            ZStack {
+                tones.container
+                MorphShape(.flower)
+                    .fill(tones.accent.opacity(0.14))
+                    .frame(width: 240, height: 240)
+                    .rotationEffect(.degrees(18))
+                    .offset(x: 150, y: -110)
+            }
+            .clipShape(ExpressiveShape(corner: 48))
+        }
+    }
+
+    private func infoLine(_ text: String, icon: String, tones: Tones) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon)
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(tones.onAccent)
+                .frame(width: 30, height: 30)
+                .background(MorphShape(.squircle).fill(tones.accent))
+            Text(text).font(.m3BodyLarge).foregroundStyle(tones.onContainer).multilineTextAlignment(.leading)
+        }
     }
 
     @ViewBuilder
@@ -158,20 +183,20 @@ struct EventDetailView: View {
             if let km = race.km {
                 StatTile(value: RaceMath.distanceName(km) ?? "\(Format.number(km)) km",
                          label: RaceMath.distanceName(km) != nil ? "\(Format.number(km, maxDecimals: 3)) km" : "distanza",
-                         icon: "ruler", tones: tones)
+                         icon: "ruler", tones: tones, shape: .cookie9)
             }
             if let b = race.bib {
-                StatTile(value: "#\(b)", label: "pettorale", icon: "number", tones: m3.neutral)
+                StatTile(value: "#\(b)", label: "pettorale", icon: "number", tones: m3.neutral, shape: .gem)
             }
             if let t = race.target {
                 StatTile(value: RaceMath.formatDuration(t),
                          label: race.targetPace.map { "obiettivo · \(RaceMath.formatPace($0))" } ?? "obiettivo",
-                         icon: "target", tones: m3.tertiaryTones)
+                         icon: "target", tones: m3.tertiaryTones, shape: .clover)
             }
             if let f = race.result {
                 StatTile(value: RaceMath.formatDuration(f),
                          label: race.finalPace.map { "tempo reale · \(RaceMath.formatPace($0))" } ?? "tempo reale",
-                         icon: "stopwatch.fill", tones: m3.successTones)
+                         icon: "stopwatch.fill", tones: m3.successTones, shape: .sunny)
             }
         }
         if let delta = race.delta {

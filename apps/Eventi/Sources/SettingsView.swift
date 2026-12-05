@@ -59,7 +59,7 @@ struct SettingsView: View {
                 Button {
                     Task { await cloud.backup(force: true) }
                 } label: {
-                    HStack { Label("Esegui backup ora", systemImage: "icloud.and.arrow.up"); if cloud.isWorking { Spacer(); ProgressView() } }
+                    HStack { Label("Esegui backup ora", systemImage: "icloud.and.arrow.up"); if cloud.isWorking { Spacer(); ShapeLoader(color: m3.primary, size: 24) } }
                 }
                 .disabled(cloud.isWorking)
                 Button { showCloudRestore = true } label: { Label("Ripristina da iCloud", systemImage: "icloud.and.arrow.down") }
@@ -124,7 +124,7 @@ struct SettingsView: View {
                 Button {
                     Task { await calendarSync.sync() }
                 } label: {
-                    HStack { Label("Aggiorna ora", systemImage: "arrow.triangle.2.circlepath"); if calendarSync.isWorking { Spacer(); ProgressView() } }
+                    HStack { Label("Aggiorna ora", systemImage: "arrow.triangle.2.circlepath"); if calendarSync.isWorking { Spacer(); ShapeLoader(color: m3.primary, size: 24) } }
                 }
                 .disabled(calendarSync.isWorking || !calendarSync.hasAccess)
             }

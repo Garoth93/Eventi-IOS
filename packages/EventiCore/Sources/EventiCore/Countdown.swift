@@ -71,6 +71,17 @@ public enum Countdown: Equatable, Sendable {
 }
 
 public enum DayMath {
+    /// 0…1: how much of the wait is over, from when the event was added to
+    /// the day it starts (1 from that day on). Drives the wavy progress bar.
+    public static func waitProgress(_ e: Event, now: Date = Date(), calendar: Calendar = .eventi) -> Double {
+        let from = calendar.startOfDay(for: min(e.createdAt, e.start))
+        let to = calendar.startOfDay(for: e.start)
+        let today = calendar.startOfDay(for: now)
+        let total = Double(days(from: from, to: to, calendar: calendar))
+        guard total > 0 else { return today >= to ? 1 : 0 }
+        return max(0, min(1, Double(days(from: from, to: today, calendar: calendar)) / total))
+    }
+
     /// Whole calendar days between two dates (start of day to start of day).
     public static func days(from a: Date, to b: Date, calendar: Calendar = .eventi) -> Int {
         calendar.dateComponents([.day], from: calendar.startOfDay(for: a), to: calendar.startOfDay(for: b)).day ?? 0

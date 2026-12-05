@@ -17,7 +17,7 @@ struct SummaryView: View {
                 NavigationLink(value: EventRoute(id: next.id)) {
                     NextEventHero(event: next)
                 }
-                .buttonStyle(PressableStyle())
+                .buttonStyle(SquishStyle())
             } else {
                 EmptyHero()
             }
@@ -27,26 +27,16 @@ struct SummaryView: View {
             CategoryFilterBar()
                 .padding(.top, 4)
 
-            Toggle(isOn: Binding(
-                get: { model.data.settings.showPast },
-                set: { v in withAnimation(.m3Spatial) { model.mutate(sync: false) { $0.settings.showPast = v } } }
-            )) {
-                Label("Mostra storico", systemImage: "clock.arrow.circlepath")
-                    .font(.m3TitleSmall)
-                    .foregroundStyle(m3.onSurface)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .background(m3.surfaceContainer, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            ConnectedButtonGroup(options: [(value: false, title: "In arrivo", icon: "calendar.badge.clock"),
+                                           (value: true, title: "Con storico", icon: "clock.arrow.circlepath")],
+                                 selection: Binding(
+                                    get: { model.data.settings.showPast },
+                                    set: { v in withAnimation(.m3Spatial) { model.mutate(sync: false) { $0.settings.showPast = v } } }))
 
             if upcoming.count > 1 {
                 ForEach(EventQuery.groupedByMonth(Array(upcoming.dropFirst()))) { group in
                     SectionTitle(Format.monthYear(group.month).capitalized, trailing: Format.events(group.events.count))
-                    ForEach(group.events) { e in
-                        NavigationLink(value: EventRoute(id: e.id)) { EventRow(event: e) }
-                            .buttonStyle(PressableStyle())
-                            .contextMenu { rowMenu(e) }
-                    }
+                    EventGroup(events: group.events) { e in AnyView(rowMenu(e)) }
                 }
             } else if !upcoming.isEmpty {
                 Text("Nessun altro evento in programma.")
@@ -59,33 +49,25 @@ struct SummaryView: View {
                 if past.isEmpty {
                     Text("Nessun evento passato.").font(.m3BodyMedium).foregroundStyle(m3.onSurfaceVariant).padding(.horizontal, 4)
                 }
-                ForEach(past) { e in
-                    NavigationLink(value: EventRoute(id: e.id)) { EventRow(event: e) }
-                        .buttonStyle(PressableStyle())
-                        .contextMenu { rowMenu(e) }
-                }
+                EventGroup(events: past) { e in AnyView(rowMenu(e)) }
             }
-            Color.clear.frame(height: 72)
+            Color.clear.frame(height: 90)
         }
         .navigationTitle("Eventi")
         .navigationDestination(for: EventRoute.self) { EventDetailView(eventID: $0.id) }
-        .overlay(alignment: .bottomTrailing) {
-            FAB(title: "Nuovo", icon: "plus") { model.newEvent() }
-                .padding(.trailing, 18)
-                .padding(.bottom, 12)
-        }
+        .overlay(alignment: .bottomTrailing) { NewEventFAB() }
     }
 
     @ViewBuilder
     private func statsRow(_ events: [Event]) -> some View {
         let s = SummaryStats(data: model.data, events: events, now: model.now)
         HStack(spacing: 10) {
-            StatTile(value: "\(s.upcoming)", label: "in programma", icon: "calendar.badge.clock", tones: m3.primaryTones)
-            StatTile(value: "\(s.next30Days)", label: "nei prossimi 30 giorni", icon: "hourglass", tones: m3.tertiaryTones)
+            StatTile(value: "\(s.upcoming)", label: "in programma", icon: "calendar.badge.clock", tones: m3.primaryTones, shape: .cookie9)
+            StatTile(value: "\(s.next30Days)", label: "entro 30 giorni", icon: "hourglass", tones: m3.tertiaryTones, shape: .clover)
             if s.racesThisYear > 0 {
                 StatTile(value: "\(s.racesDoneThisYear)/\(s.racesThisYear)",
                          label: s.kmRacedThisYear > 0 ? "gare · \(Format.number(s.kmRacedThisYear, maxDecimals: 1)) km" : "gare quest'anno",
-                         icon: "medal.fill", tones: m3.tones(Presets.raceCategory.colorHex))
+                         icon: "medal.fill", tones: m3.tones(Presets.raceCategory.colorHex), shape: .sunny)
             }
         }
     }
@@ -100,65 +82,95 @@ struct SummaryView: View {
     }
 }
 
-/// Big card of the next event: days left in display type.
+/// Hero of the next event (M3 Expressive): huge wide numerals, rotating
+/// decorative shapes, emphasized title, wavy progress of the wait.
 struct NextEventHero: View {
     @Environment(AppModel.self) private var model
     @Environment(\.m3) private var m3
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let event: Event
+    @State private var spin = false
 
     var body: some View {
         let cat = model.data.category(of: event)
         let tones = m3.tones(cat.colorHex)
         let countdown = Countdown(event: event, now: model.now)
         let hero = countdown.hero
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 10) {
-                IconBadge(icon: cat.icon, tones: tones, size: 40, cookie: true, filled: true)
+        let progress = DayMath.waitProgress(event, now: model.now)
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 12) {
+                ShapedIcon(icon: cat.icon, shape: .cookie9, fill: tones.accent, foreground: tones.onAccent, size: 46)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("PROSSIMO").font(.m3LabelSmall).tracking(1.4)
+                    Text("PROSSIMO").font(.m3LabelSmall).tracking(2)
                     Text(cat.name).font(.m3LabelLarge)
                 }
                 .foregroundStyle(tones.onContainer.opacity(0.85))
                 Spacer()
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(tones.onAccent)
+                    .frame(width: 40, height: 40)
+                    .background(MorphShape(.clover).fill(tones.accent))
             }
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(alignment: .lastTextBaseline, spacing: 10) {
                 Text(hero.value)
-                    .font(.system(size: hero.value.count > 4 ? 64 : 96, weight: .black, design: .rounded))
-                    .minimumScaleFactor(0.5)
+                    .font(.m3Numeral(hero.value.count > 4 ? 64 : 104))
+                    .minimumScaleFactor(0.4)
                     .lineLimit(1)
                     .contentTransition(.numericText())
-                Text(hero.caption).font(.m3TitleLarge)
+                Text(hero.caption).font(.m3TitleEmphasized).padding(.bottom, 14)
             }
             .foregroundStyle(tones.onContainer)
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text(event.title.isEmpty ? cat.name : event.title)
-                    .font(.m3HeadlineSmall).foregroundStyle(tones.onContainer).lineLimit(2)
+                    .font(.m3HeadlineEmphasized).foregroundStyle(tones.onContainer).lineLimit(2)
+                    .minimumScaleFactor(0.7)
                 Text(Format.eventDate(event) + (event.location.isEmpty ? "" : " · \(event.location)"))
                     .font(.m3BodyMedium).foregroundStyle(tones.onContainer.opacity(0.8)).lineLimit(2)
             }
             if cat.isRace {
                 let race = RaceMath.info(event, category: cat)
                 HStack(spacing: 6) {
-                    if let km = race.km { TagLabel(text: RaceMath.distanceName(km) ?? "\(Format.number(km)) km", icon: "ruler", tones: m3.neutral) }
-                    if let t = race.target { TagLabel(text: RaceMath.formatDuration(t), icon: "target", tones: m3.neutral) }
-                    if let p = race.targetPace { TagLabel(text: RaceMath.formatPace(p), icon: "speedometer", tones: m3.neutral) }
-                    if let b = race.bib { TagLabel(text: "#\(b)", icon: "number", tones: m3.neutral) }
+                    if let km = race.km { heroTag(RaceMath.distanceName(km) ?? "\(Format.number(km)) km", "ruler", tones) }
+                    if let t = race.target { heroTag(RaceMath.formatDuration(t), "target", tones) }
+                    if let p = race.targetPace { heroTag(RaceMath.formatPace(p), "speedometer", tones) }
+                    if let b = race.bib { heroTag("#\(b)", "number", tones) }
                 }
             }
+            WavyProgress(value: progress, color: tones.accent, track: tones.onContainer.opacity(0.18))
+                .padding(.top, 2)
         }
-        .padding(22)
+        .padding(24)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
-            ZStack(alignment: .topTrailing) {
-                ExpressiveShape(corner: 40).fill(tones.container)
-                CookieShape(lobes: 10, depth: 0.07)
-                    .fill(tones.accent.opacity(0.14))
-                    .frame(width: 220, height: 220)
-                    .offset(x: 70, y: -60)
-                    .clipped()
+            ZStack {
+                tones.container
+                MorphShape(.sunny)
+                    .fill(tones.accent.opacity(0.16))
+                    .frame(width: 280, height: 280)
+                    .rotationEffect(.degrees(spin ? 360 : 0))
+                    .offset(x: 150, y: -120)
+                MorphShape(.clover)
+                    .fill(m3.tertiary.opacity(0.14))
+                    .frame(width: 120, height: 120)
+                    .rotationEffect(.degrees(spin ? -360 : 0))
+                    .offset(x: -150, y: 150)
             }
-            .clipShape(ExpressiveShape(corner: 40))
+            .clipShape(ExpressiveShape(corner: 48))
         }
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.linear(duration: 40).repeatForever(autoreverses: false)) { spin = true }
+        }
+    }
+
+    private func heroTag(_ text: String, _ icon: String, _ tones: Tones) -> some View {
+        Label(text, systemImage: icon)
+            .font(.m3LabelLarge)
+            .foregroundStyle(tones.onAccent)
+            .padding(.horizontal, 12)
+            .frame(height: 32)
+            .background(tones.accent, in: Capsule())
     }
 }
 
@@ -167,15 +179,14 @@ private struct EmptyHero: View {
     @Environment(\.m3) private var m3
 
     var body: some View {
-        M3Card(color: m3.primaryContainer, padding: 22, corner: 36) {
-            VStack(alignment: .leading, spacing: 12) {
-                IconBadge(icon: "flag.checkered", tones: m3.primaryTones, size: 64, cookie: true, filled: true)
-                Text("Nessun evento in programma").font(.m3HeadlineSmall).foregroundStyle(m3.onPrimaryContainer)
-                Text("Aggiungi la prossima gara o un appuntamento: qui vedrai quanti giorni mancano.")
-                    .font(.m3BodyMedium).foregroundStyle(m3.onPrimaryContainer.opacity(0.8))
-                PillButton(title: "Aggiungi evento", icon: "plus", tones: m3.primaryTones, height: 48) { model.newEvent() }
-                    .padding(.top, 4)
-            }
+        VStack(alignment: .leading, spacing: 14) {
+            ShapedIcon(icon: "flag.checkered", shape: .flower, fill: m3.primary, foreground: m3.onPrimary, size: 76)
+            Text("Nessun evento in programma").font(.m3HeadlineEmphasized).foregroundStyle(m3.onPrimaryContainer)
+            Text("Aggiungi la prossima gara o un appuntamento con il pulsante +: qui vedrai quanti giorni mancano.")
+                .font(.m3BodyMedium).foregroundStyle(m3.onPrimaryContainer.opacity(0.8))
         }
+        .padding(24)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(m3.primaryContainer, in: ExpressiveShape(corner: 48))
     }
 }

@@ -90,7 +90,7 @@ struct AttachmentsInput: View {
                     .frame(width: 28)
                 Text(field.name).font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                if importing { ProgressView() }
+                if importing { ShapeLoader(color: m3.primary, size: 22) }
             }
             ForEach(files) { a in
                 HStack(spacing: 10) {

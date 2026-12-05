@@ -15,18 +15,19 @@ struct SearchView: View {
             if query.isEmpty && category == nil {
                 SectionTitle("Sfoglia per categoria")
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    ForEach(model.data.categories) { cat in
+                    ForEach(Array(model.data.categories.enumerated()), id: \.element.id) { i, cat in
                         let tones = m3.tones(cat.colorHex)
                         Button { withAnimation(.m3Spatial) { category = cat.id } } label: {
-                            VStack(alignment: .leading, spacing: 10) {
-                                IconBadge(icon: cat.icon, tones: tones, size: 40, filled: true)
-                                Text(cat.name).font(.m3TitleSmall).lineLimit(1)
+                            VStack(alignment: .leading, spacing: 12) {
+                                ShapedIcon(icon: cat.icon, shape: ShapeSpec.forKey(cat.id.uuidString),
+                                           fill: tones.accent, foreground: tones.onAccent, size: 52)
+                                Text(cat.name).font(.m3TitleEmphasized).lineLimit(1).minimumScaleFactor(0.7)
                                 Text(Format.events(model.data.eventCount(in: cat.id))).font(.m3LabelMedium).opacity(0.8)
                             }
                             .foregroundStyle(tones.onContainer)
-                            .padding(16)
+                            .padding(18)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(tones.container, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                            .background(tones.container, in: RowPosition.of(i % 2, count: 2).shape(big: 32, small: 14))
                         }
                         .buttonStyle(PressableStyle())
                     }
@@ -43,10 +44,7 @@ struct SearchView: View {
                                    message: query.isEmpty ? "Nessun evento in questa categoria." : "Prova con un'altra parola: titolo, luogo, note o pettorale.")
                 } else {
                     SectionTitle("Risultati", trailing: Format.events(found.count))
-                    ForEach(found) { e in
-                        NavigationLink(value: EventRoute(id: e.id)) { EventRow(event: e) }
-                            .buttonStyle(PressableStyle())
-                    }
+                    EventGroup(events: found)
                 }
             }
         }

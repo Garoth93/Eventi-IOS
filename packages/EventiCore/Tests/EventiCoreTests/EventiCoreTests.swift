@@ -458,3 +458,16 @@ final class MapLogicTests: XCTestCase {
         XCTAssertEqual(back.data.events[0].place, b)
     }
 }
+
+final class WaitProgressTests: XCTestCase {
+    func testProgress() {
+        let cal = Synthetic.cal
+        let e = Event(title: "TEST", categoryID: Presets.otherCategoryID, start: Synthetic.date(2027, 1, 11), now: Synthetic.date(2027, 1, 1))
+        XCTAssertEqual(DayMath.waitProgress(e, now: Synthetic.date(2027, 1, 1, 20), calendar: cal), 0)
+        XCTAssertEqual(DayMath.waitProgress(e, now: Synthetic.date(2027, 1, 6), calendar: cal), 0.5, accuracy: 0.001)
+        XCTAssertEqual(DayMath.waitProgress(e, now: Synthetic.date(2027, 1, 11), calendar: cal), 1)
+        XCTAssertEqual(DayMath.waitProgress(e, now: Synthetic.date(2027, 3, 1), calendar: cal), 1)
+        let sameDay = Event(title: "TEST", categoryID: Presets.otherCategoryID, start: Synthetic.date(2027, 1, 1, 9), now: Synthetic.date(2027, 1, 1, 8))
+        XCTAssertEqual(DayMath.waitProgress(sameDay, now: Synthetic.date(2027, 1, 1, 10), calendar: cal), 1)
+    }
+}

@@ -39,14 +39,18 @@ struct SectionTitle: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.m3TitleLarge).foregroundStyle(m3.onSurface)
+            Text(title).font(.m3TitleEmphasized).foregroundStyle(m3.onSurface)
             Spacer()
             if let trailing {
-                Text(trailing).font(.m3LabelMedium).foregroundStyle(m3.onSurfaceVariant)
+                Text(trailing)
+                    .font(.m3LabelMedium)
+                    .foregroundStyle(m3.onSecondaryContainer)
+                    .padding(.horizontal, 10).padding(.vertical, 4)
+                    .background(m3.secondaryContainer, in: Capsule())
             }
         }
         .padding(.horizontal, 4)
-        .padding(.top, 10)
+        .padding(.top, 14)
     }
 }
 
@@ -73,8 +77,9 @@ struct ScreenScroll<Content: View>: View {
 struct PressableStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.95 : 1)
-            .animation(.spring(response: 0.25, dampingFraction: 0.6), value: configuration.isPressed)
+            // Expressive press: squash and spring back.
+            .scaleEffect(x: configuration.isPressed ? 0.95 : 1, y: configuration.isPressed ? 0.92 : 1)
+            .animation(.m3Bouncy, value: configuration.isPressed)
     }
 }
 
@@ -202,7 +207,7 @@ struct EmptyStateView: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            IconBadge(icon: icon, tones: m3.primaryTones, size: 88, cookie: true)
+            ShapedIcon(icon: icon, shape: .flower, fill: m3.primaryContainer, foreground: m3.onPrimaryContainer, size: 96)
             Text(title).font(.m3TitleLarge).foregroundStyle(m3.onSurface)
             Text(message).font(.m3BodyMedium).foregroundStyle(m3.onSurfaceVariant).multilineTextAlignment(.center)
         }
@@ -220,23 +225,26 @@ struct StatTile: View {
     let label: String
     var icon: String?
     var tones: Tones?
+    /// Shape of the icon badge (Expressive: each tile a different shape).
+    var shape: ShapeSpec = .cookie9
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             if let icon {
-                Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(tones?.accent ?? m3.primary)
+                ShapedIcon(icon: icon, shape: shape, fill: tones?.accent ?? m3.primary,
+                           foreground: tones?.onAccent ?? m3.onPrimary, size: 34)
             }
             Text(value)
-                .font(.m3TitleLarge)
+                .font(.m3Numeral(24))
                 .foregroundStyle(tones?.onContainer ?? m3.onSurface)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .contentTransition(.numericText())
-            Text(label).font(.m3LabelMedium).foregroundStyle(m3.onSurfaceVariant).lineLimit(2)
+            Text(label).font(.m3LabelMedium).foregroundStyle((tones?.onContainer ?? m3.onSurfaceVariant).opacity(0.8)).lineLimit(2)
         }
-        .padding(14)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(tones?.container ?? m3.surfaceContainer, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(tones?.container ?? m3.surfaceContainer, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
     }
 }
 
@@ -289,13 +297,17 @@ struct EventRow: View {
     @Environment(\.m3) private var m3
     let event: Event
     var showCountdown = true
+    /// Place in a group of rows (Expressive segmented list).
+    var position: RowPosition = .single
 
     var body: some View {
         let cat = model.data.category(of: event)
         let tones = m3.tones(cat.colorHex)
         let countdown = Countdown(event: event, now: model.now)
         HStack(spacing: 14) {
-            IconBadge(icon: cat.icon, tones: tones, size: 48)
+            ShapedIcon(icon: cat.icon, shape: ShapeSpec.forKey(cat.id.uuidString),
+                       fill: countdown.isPast ? m3.surfaceContainerHighest : tones.container,
+                       foreground: countdown.isPast ? m3.onSurfaceVariant : tones.onContainer, size: 50)
             VStack(alignment: .leading, spacing: 3) {
                 Text(event.title.isEmpty ? cat.name : event.title)
                     .font(.m3TitleSmall).foregroundStyle(m3.onSurface).lineLimit(2)
@@ -304,10 +316,10 @@ struct EventRow: View {
             Spacer(minLength: 8)
             if showCountdown { CountdownPill(countdown: countdown, tones: tones) }
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, 12)
         .padding(.horizontal, 14)
-        .background(m3.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(m3.surfaceContainer, in: position.shape())
+        .contentShape(position.shape())
     }
 
     private func detail(_ cat: EventCategory, countdown: Countdown) -> String {
@@ -420,5 +432,40 @@ struct DataFileDocument: FileDocument {
 
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
         FileWrapper(regularFileWithContents: data)
+    }
+}
+
+/// Events as an Expressive segmented list (rows joined, big outer corners),
+/// each row a link to the detail.
+struct EventGroup: View {
+    let events: [Event]
+    var menu: ((Event) -> AnyView)?
+
+    var body: some View {
+        VStack(spacing: 3) {
+            ForEach(Array(events.enumerated()), id: \.element.id) { i, e in
+                NavigationLink(value: EventRoute(id: e.id)) {
+                    EventRow(event: e, position: RowPosition.of(i, count: events.count))
+                }
+                .buttonStyle(SquishStyle())
+                .contextMenu { if let menu { menu(e) } }
+            }
+        }
+    }
+}
+
+/// The "+" of the screens: an Expressive FAB menu with one entry per
+/// category (up to five), each in its own color.
+struct NewEventFAB: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.m3) private var m3
+    var day: Date?
+
+    var body: some View {
+        FABMenu(items: model.data.categories.prefix(5).map { cat in
+            FABMenuItem(title: cat.name, icon: cat.icon, tones: m3.tones(cat.colorHex)) {
+                model.newEvent(day: day, categoryID: cat.id)
+            }
+        })
     }
 }

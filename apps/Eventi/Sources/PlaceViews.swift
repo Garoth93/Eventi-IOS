@@ -46,7 +46,7 @@ struct LocationPickerView: View {
 
                 List {
                     if searching {
-                        HStack { ProgressView(); Text("Cerco…").foregroundStyle(.secondary) }
+                        HStack { ShapeLoader(color: m3.primary, size: 26); Text("Cerco…").foregroundStyle(.secondary) }
                     } else if results.isEmpty && !query.isEmpty {
                         Text("Nessun risultato: prova con città e nome del luogo, oppure tocca la mappa.").foregroundStyle(.secondary)
                     }

@@ -14,7 +14,8 @@ struct CategoriesView: View {
                 ForEach(model.data.categories) { cat in
                     Button { editing = cat } label: {
                         HStack(spacing: 14) {
-                            IconBadge(icon: cat.icon, tones: m3.tones(cat.colorHex), size: 44)
+                            ShapedIcon(icon: cat.icon, shape: ShapeSpec.forKey(cat.id.uuidString),
+                                       fill: m3.tones(cat.colorHex).container, foreground: m3.tones(cat.colorHex).onContainer, size: 46)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(cat.name).font(.m3TitleSmall).foregroundStyle(m3.onSurface)
                                 Text(subtitle(cat)).font(.m3BodySmall).foregroundStyle(m3.onSurfaceVariant).lineLimit(1)
@@ -109,7 +110,7 @@ struct CategoryEditorView: View {
             Form {
                 Section {
                     HStack(spacing: 16) {
-                        IconBadge(icon: draft.icon, tones: tones, size: 64, cookie: true, filled: true)
+                        ShapedIcon(icon: draft.icon, shape: ShapeSpec.forKey(draft.id.uuidString), fill: tones.accent, foreground: tones.onAccent, size: 68)
                             .animation(.m3Spatial, value: draft.icon)
                         TextField("Nome della categoria", text: $draft.name)
                             .font(.m3TitleLarge)
