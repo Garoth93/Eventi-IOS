@@ -12,7 +12,7 @@ struct M3Card<Content: View>: View {
     var corner: CGFloat
     let content: Content
 
-    init(color: Color? = nil, padding: CGFloat = 18, corner: CGFloat = 28, @ViewBuilder content: () -> Content) {
+    init(color: Color? = nil, padding: CGFloat = 18, corner: CGFloat = 14, @ViewBuilder content: () -> Content) {
         self.color = color
         self.padding = padding
         self.corner = corner
@@ -23,12 +23,11 @@ struct M3Card<Content: View>: View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(color ?? m3.surfaceContainerLow, in: RoundedRectangle(cornerRadius: corner, style: .continuous))
+            .background(color ?? Color.card, in: RoundedRectangle(cornerRadius: corner, style: .continuous))
     }
 }
 
 struct SectionTitle: View {
-    @Environment(\.m3) private var m3
     let title: String
     var trailing: String?
 
@@ -37,20 +36,20 @@ struct SectionTitle: View {
         self.trailing = trailing
     }
 
+    /// Poster headline with a rule, like a race programme.
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.m3TitleEmphasized).foregroundStyle(m3.onSurface)
-            Spacer()
-            if let trailing {
-                Text(trailing)
-                    .font(.m3LabelMedium)
-                    .foregroundStyle(m3.onSecondaryContainer)
-                    .padding(.horizontal, 10).padding(.vertical, 4)
-                    .background(m3.secondaryContainer, in: Capsule())
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .lastTextBaseline) {
+                Text(title.uppercased()).font(.bib(34)).foregroundStyle(Color.ink)
+                Spacer()
+                if let trailing {
+                    Text(trailing.uppercased()).font(.tag(11)).tracking(1.2).foregroundStyle(Color.inkSoft)
+                }
             }
+            Rectangle().fill(Color.ink).frame(height: 2)
         }
-        .padding(.horizontal, 4)
-        .padding(.top, 14)
+        .padding(.horizontal, 2)
+        .padding(.top, 18)
     }
 }
 
@@ -67,7 +66,7 @@ struct ScreenScroll<Content: View>: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 32)
         }
-        .background(m3.surface)
+        .background(Color.paper)
         .scrollContentBackground(.hidden)
     }
 }
@@ -93,14 +92,16 @@ struct PillButton: View {
 
     var body: some View {
         Button(action: action) {
+            // Ink block (filled) or ink outline: same look in the whole app.
             HStack(spacing: 10) {
-                Image(systemName: icon).font(.system(size: 18, weight: .semibold))
-                Text(title).font(.m3TitleMedium)
+                Image(systemName: icon).font(.system(size: 16, weight: .black))
+                Text(title.uppercased()).font(.tag(14)).tracking(1.5).lineLimit(1).minimumScaleFactor(0.7)
             }
-            .foregroundStyle(filled ? tones.onAccent : tones.onContainer)
+            .foregroundStyle(filled ? Color.paper : Color.ink)
             .frame(maxWidth: .infinity, minHeight: height)
-            .background(filled ? tones.accent : tones.container, in: Capsule())
-            .contentShape(Capsule())
+            .background(filled ? Color.ink : Color.clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.ink, lineWidth: filled ? 0 : 2))
+            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(PressableStyle())
     }
@@ -220,31 +221,34 @@ struct EmptyStateView: View {
 // MARK: - Data pieces
 
 struct StatTile: View {
-    @Environment(\.m3) private var m3
     let value: String
     let label: String
     var icon: String?
     var tones: Tones?
-    /// Shape of the icon badge (Expressive: each tile a different shape).
+    /// Kept for call compatibility (shapes belonged to the old look).
     var shape: ShapeSpec = .cookie9
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let icon {
-                ShapedIcon(icon: icon, shape: shape, fill: tones?.accent ?? m3.primary,
-                           foreground: tones?.onAccent ?? m3.onPrimary, size: 34)
+        VStack(alignment: .leading, spacing: 6) {
+            Rectangle().fill(tones?.accent ?? Color.ink).frame(height: 4)
+            HStack(spacing: 6) {
+                if let icon { Image(systemName: icon).font(.system(size: 12, weight: .black)) }
+                Text(label.uppercased()).font(.tag(10)).tracking(1).lineLimit(2)
             }
+            .foregroundStyle(Color.inkSoft)
+            .padding(.horizontal, 12)
             Text(value)
-                .font(.m3Numeral(24))
-                .foregroundStyle(tones?.onContainer ?? m3.onSurface)
+                .font(.bib(34))
+                .foregroundStyle(Color.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .contentTransition(.numericText())
-            Text(label).font(.m3LabelMedium).foregroundStyle((tones?.onContainer ?? m3.onSurfaceVariant).opacity(0.8)).lineLimit(2)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 10)
         }
-        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(tones?.container ?? m3.surfaceContainer, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .background(Color.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
 
@@ -294,34 +298,73 @@ struct CountdownPill: View {
 /// Event row of every list.
 struct EventRow: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.m3) private var m3
     let event: Event
     var showCountdown = true
-    /// Place in a group of rows (Expressive segmented list).
+    /// Kept for call compatibility: tickets are separate, not joined.
     var position: RowPosition = .single
 
+    /// Event as a ticket: color edge, big date, title, tear-off stub with
+    /// the days left.
     var body: some View {
         let cat = model.data.category(of: event)
-        let tones = m3.tones(cat.colorHex)
         let countdown = Countdown(event: event, now: model.now)
-        HStack(spacing: 14) {
-            ShapedIcon(icon: cat.icon, shape: ShapeSpec.forKey(cat.id.uuidString),
-                       fill: countdown.isPast ? m3.surfaceContainerHighest : tones.container,
-                       foreground: countdown.isPast ? m3.onSurfaceVariant : tones.onContainer, size: 50)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(event.title.isEmpty ? cat.name : event.title)
-                    .font(.m3TitleSmall).foregroundStyle(m3.onSurface).lineLimit(2)
-                Text(detail(cat, countdown: countdown)).font(.m3BodySmall).foregroundStyle(m3.onSurfaceVariant).lineLimit(1)
+        let past = countdown.isPast
+        let color = past ? Color.inkSoft : Color.category(cat.colorHex)
+        let mark = CountdownMark(countdown)
+        let cal = Calendar.eventi
+        HStack(spacing: 0) {
+            Rectangle().fill(color).frame(width: 6)
+            VStack(spacing: -4) {
+                Text("\(cal.component(.day, from: event.start))").font(.bib(34))
+                Text(Format.shortMonth(event.start).uppercased().replacingOccurrences(of: ".", with: ""))
+                    .font(.tag(11)).tracking(1.5)
             }
+            .foregroundStyle(past ? Color.inkSoft : Color.ink)
+            .frame(width: 62)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 5) {
+                    Image(systemName: cat.icon).font(.system(size: 10, weight: .black)).foregroundStyle(color)
+                    Text(cat.name.uppercased()).font(.tag(10)).tracking(1).foregroundStyle(Color.inkSoft).lineLimit(1)
+                }
+                Text(event.title.isEmpty ? cat.name : event.title)
+                    .font(.poster(19))
+                    .foregroundStyle(past ? Color.inkSoft : Color.ink)
+                    .lineLimit(2)
+                Text(detail(cat, countdown: countdown))
+                    .font(.system(size: 12, weight: .medium, design: .monospaced))
+                    .foregroundStyle(Color.inkSoft)
+                    .lineLimit(1)
+            }
+            .padding(.vertical, 12)
             Spacer(minLength: 8)
-            if showCountdown { CountdownPill(countdown: countdown, tones: tones) }
+            if showCountdown {
+                VStack(spacing: -2) {
+                    Text(mark.number)
+                        .font(.bib(mark.number.count > 3 ? 20 : 30))
+                        .foregroundStyle(past ? Color.inkSoft : color)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    Text(mark.unit).font(.tag(8)).tracking(1).foregroundStyle(Color.inkSoft).lineLimit(1)
+                }
+                .frame(width: 68)
+            }
         }
-        .padding(.vertical, 12)
-        .padding(.horizontal, 14)
-        .background(m3.surfaceContainer, in: position.shape())
-        .contentShape(position.shape())
+        .frame(minHeight: 78)
+        .background(TicketShape(stub: showCountdown ? 68 : 0, notch: showCountdown ? 8 : 0).fill(Color.card))
+        .overlay(alignment: .trailing) {
+            if showCountdown {
+                Path { p in
+                    p.move(to: CGPoint(x: 0, y: 12))
+                    p.addLine(to: CGPoint(x: 0, y: 66))
+                }
+                .stroke(Color.rule, style: StrokeStyle(lineWidth: 1.5, dash: [3, 4]))
+                .frame(width: 1, height: 78)
+                .padding(.trailing, 68)
+            }
+        }
+        .clipShape(TicketShape(stub: showCountdown ? 68 : 0, notch: showCountdown ? 8 : 0))
+        .contentShape(Rectangle())
     }
-
     private func detail(_ cat: EventCategory, countdown: Countdown) -> String {
         var parts = [Format.eventDate(event)]
         if cat.isRace {
@@ -340,17 +383,16 @@ struct EventRow: View {
 /// Horizontal category filter: "Tutte" plus one chip per category.
 struct CategoryFilterBar: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.m3) private var m3
 
     var body: some View {
         let selected = model.data.settings.filterCategoryIDs
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                Chip(title: "Tutte", icon: "square.grid.2x2", selected: selected.isEmpty) {
+            HStack(spacing: 18) {
+                TextTab(title: "Tutte", selected: selected.isEmpty) {
                     model.mutate(sync: false) { $0.settings.filterCategoryIDs = [] }
                 }
                 ForEach(model.data.categories) { cat in
-                    CategoryChip(category: cat, selected: selected.contains(cat.id)) {
+                    TextTab(title: cat.name, selected: selected.contains(cat.id), color: .category(cat.colorHex)) {
                         model.mutate(sync: false) { d in
                             if d.settings.filterCategoryIDs.contains(cat.id) {
                                 d.settings.filterCategoryIDs.remove(cat.id)
@@ -442,7 +484,7 @@ struct EventGroup: View {
     var menu: ((Event) -> AnyView)?
 
     var body: some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 10) {
             ForEach(Array(events.enumerated()), id: \.element.id) { i, e in
                 NavigationLink(value: EventRoute(id: e.id)) {
                     EventRow(event: e, position: RowPosition.of(i, count: events.count))

@@ -70,21 +70,28 @@ Package `EventiCore` (Foundation only, testato su Linux):
   `<uuid>.<ext>`, dimensione), `AttachmentKind` (icona per tipo),
   `AttachmentPlan` (nomi puliti, limite 50 MB, file orfani, file da caricare).
 
-### Grafica (Material 3 Expressive)
+### Grafica: identità «Pettorale» (non Material)
 
-- `Shared/Expressive.swift`: libreria di forme (`ShapeSpec` + `MorphShape`,
-  una sola formula polare superellisse × smerli, quindi ogni forma si
-  trasforma in un'altra con un'animazione: cookie, clover, flower, sunny,
-  gem, squircle…; `ShapeSpec.forKey` dà una forma fissa per categoria),
-  numeri enfatizzati larghi (`Font.m3Numeral`, `.width(.expanded)`),
-  `WavyProgress` (barra ondulata animata), `ShapeLoader` (caricamento a forme
-  che cambiano), `RowPosition` (liste a segmenti: angoli grandi fuori,
-  piccoli dentro, 3 pt tra le righe), `ConnectedButtonGroup`, `FABMenu`
-  (pulsante + che si apre in un menu, una voce per categoria:
-  `NewEventFAB`), `SquishStyle` (pressione con schiacciamento).
-- Riepilogo: hero con forme decorative che ruotano, numero gigante, barra
-  ondulata dell'attesa (`DayMath.waitProgress`, da quando l'evento è stato
-  aggiunto al giorno); eventi in `EventGroup`.
+Eventi ha un aspetto suo, diverso dalle altre app (che usano tutte lo stesso
+tema Material 3): linguaggio delle gare di corsa. `Shared/BibStyle.swift`:
+
+- colori: carta calda / quasi nero (`Color.paper`), `card`, inchiostro
+  (`ink`, `inkSoft`, `rule`), colori delle categorie puri
+  (`Color.category(hex)`), ambra LED del tabellone;
+- caratteri: numeri da pettorale `Font.bib` (black, `.compressed`), titoli
+  `Font.poster` (heavy, `.condensed`), etichette `Font.tag` (monospaziato,
+  maiuscolo con spaziatura);
+- `BibHero`: il prossimo evento come pettorale (carta bianca in ogni tema,
+  fascia colore categoria, strisce a scacchi, spille agli angoli, numero
+  gigante, `RouteProgress` partenza → arrivo con l'omino che corre); anche
+  in cima al dettaglio evento;
+- `ScoreStrip` (tabellone nero con numeri LED), `EventRow` come biglietto
+  (`TicketShape` con tacche e matrice staccabile con i giorni,
+  `CountdownMark`), `SectionTitle` da manifesto con filetto, `TextTab`
+  (filtri categoria sottolineati), `StampSegment`, `StampFAB` (+ NUOVO con
+  menu nativo delle categorie), `PillButton`/`M3Card` in inchiostro.
+- `Shared/Expressive.swift` (forme Material che si trasformano, barra
+  ondulata, caricamento a forme) resta per Mappa e dettagli minori.
 
 ### Mappa (tab «Mappa»)
 

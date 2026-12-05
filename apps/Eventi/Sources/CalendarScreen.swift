@@ -18,9 +18,9 @@ struct CalendarScreen: View {
     var body: some View {
         let events = model.filteredEvents
         ScreenScroll {
-            ConnectedButtonGroup(options: [(value: CalendarMode.month, title: "Mese", icon: "calendar"),
-                                           (value: CalendarMode.list, title: "Lista", icon: "list.bullet")],
-                                 selection: $mode)
+            StampSegment(options: [(value: CalendarMode.month, title: "Mese"), (value: CalendarMode.list, title: "Lista")],
+                         selection: $mode)
+                .padding(.top, 6)
             CategoryFilterBar()
             monthHeader
             if mode == .month {
@@ -53,36 +53,37 @@ struct CalendarScreen: View {
                 }
             }
         }
-        .overlay(alignment: .bottomTrailing) { NewEventFAB(day: mode == .month ? selectedDay : nil) }
+        .overlay(alignment: .bottomTrailing) { StampFAB(day: mode == .month ? selectedDay : nil) }
         .sensoryFeedback(.selection, trigger: selectedDay)
     }
 
     private var monthHeader: some View {
         HStack {
             Button { go(-1) } label: {
-                Image(systemName: "chevron.left").font(.system(size: 18, weight: .heavy))
-                    .frame(width: 48, height: 48)
-                    .background(MorphShape(.cookie6).fill(m3.secondaryContainer))
+                Image(systemName: "chevron.left").font(.system(size: 17, weight: .black))
+                    .foregroundStyle(Color.paper)
+                    .frame(width: 44, height: 44)
+                    .background(Color.ink, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
             .buttonStyle(SquishStyle())
             .accessibilityLabel("Mese precedente")
             Spacer()
-            Text(Format.monthYear(month).capitalized)
-                .font(.m3HeadlineEmphasized)
+            Text(Format.monthYear(month).uppercased())
+                .font(.bib(36))
+                .foregroundStyle(Color.ink)
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
-                .foregroundStyle(m3.onSurface)
                 .contentTransition(.numericText())
             Spacer()
             Button { go(1) } label: {
-                Image(systemName: "chevron.right").font(.system(size: 18, weight: .heavy))
-                    .frame(width: 48, height: 48)
-                    .background(MorphShape(.cookie6).fill(m3.secondaryContainer))
+                Image(systemName: "chevron.right").font(.system(size: 17, weight: .black))
+                    .foregroundStyle(Color.paper)
+                    .frame(width: 44, height: 44)
+                    .background(Color.ink, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
             .buttonStyle(SquishStyle())
             .accessibilityLabel("Mese successivo")
         }
-        .foregroundStyle(m3.onSecondaryContainer)
     }
 
     private func go(_ delta: Int) {
@@ -104,13 +105,13 @@ struct CalendarScreen: View {
             if items.isEmpty {
                 Button { model.newEvent(day: day) } label: {
                     HStack(spacing: 10) {
-                        Image(systemName: "plus.circle.fill").font(.system(size: 20))
-                        Text("Aggiungi un evento in questa data").font(.m3TitleSmall)
+                        Image(systemName: "plus").font(.system(size: 16, weight: .black))
+                        Text("AGGIUNGI IN QUESTA DATA").font(.tag(12)).tracking(1.4)
                         Spacer()
                     }
-                    .foregroundStyle(m3.primary)
+                    .foregroundStyle(Color.ink)
                     .padding(18)
-                    .background(m3.primaryContainer.opacity(0.5), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.ink, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
                 }
                 .buttonStyle(SquishStyle())
             }
@@ -149,7 +150,7 @@ struct MonthGridView: View {
                 ForEach(Array(MonthGrid.weekdaySymbols().enumerated()), id: \.offset) { i, s in
                     Text(s)
                         .font(.m3LabelMedium)
-                        .foregroundStyle(i >= 5 ? m3.primary : m3.onSurfaceVariant)
+                        .foregroundStyle(i >= 5 ? Color.ink : Color.inkSoft)
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -172,7 +173,7 @@ struct MonthGridView: View {
             }
         }
         .padding(12)
-        .background(m3.surfaceContainer, in: RoundedRectangle(cornerRadius: 36, style: .continuous))
+        .background(Color.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }
 
@@ -187,22 +188,22 @@ private struct DayCell: View {
     var body: some View {
         VStack(spacing: 3) {
             Text("\(day.number)")
-                .font(.system(size: 15, weight: isToday || isSelected ? .heavy : .medium, design: .rounded))
+                .font(.system(size: 16, weight: isToday || isSelected ? .black : .semibold).width(.condensed))
                 .foregroundStyle(numberColor)
-                .frame(width: 36, height: 36)
+                .frame(width: 34, height: 34)
                 .background {
-                    // Today: cookie; selected: squircle that morphs into a cookie when also today.
-                    if isToday || isSelected {
-                        MorphShape(isToday ? .cookie9 : .squircle)
-                            .fill(isToday ? m3.primary : m3.tertiaryContainer)
-                            .scaleEffect(isSelected ? 1.08 : 1)
+                    // Today: ink block; selected: ink outline.
+                    if isToday {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.ink)
+                    } else if isSelected {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.ink, lineWidth: 2)
                     }
                 }
-                .animation(.m3Bouncy, value: isSelected)
+                .animation(.snappy, value: isSelected)
             VStack(spacing: 2) {
                 ForEach(events.prefix(3)) { e in
-                    Capsule()
-                        .fill(m3.tones(model.data.category(of: e).colorHex).accent)
+                    Rectangle()
+                        .fill(Color.category(model.data.category(of: e).colorHex))
                         .frame(height: 4)
                 }
                 if events.count > 3 {
@@ -214,8 +215,8 @@ private struct DayCell: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 2)
-        .background(isSelected ? m3.tertiaryContainer.opacity(0.3) : Color.clear,
-                    in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(isSelected ? Color.ink.opacity(0.06) : Color.clear,
+                    in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .opacity(day.inMonth ? 1 : 0.35)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
@@ -224,8 +225,7 @@ private struct DayCell: View {
     }
 
     private var numberColor: Color {
-        if isToday { return m3.onPrimary }
-        if isSelected { return m3.onTertiaryContainer }
-        return m3.onSurface
+        if isToday { return Color.paper }
+        return Color.ink
     }
 }

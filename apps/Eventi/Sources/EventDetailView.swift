@@ -25,7 +25,8 @@ struct EventDetailView: View {
         let tones = m3.tones(cat.colorHex)
         let countdown = Countdown(event: event, now: model.now)
         return ScreenScroll {
-            header(event, cat: cat, tones: tones, countdown: countdown)
+            BibHero(event: event, isDetail: true)
+                .padding(.top, 6)
 
             if let place = event.place, place.isValid {
                 PlaceMapCard(event: event, place: place)
