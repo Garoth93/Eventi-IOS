@@ -95,6 +95,9 @@ targets:
           - fetch
         BGTaskSchedulerPermittedIdentifiers:
           - com.garoth93.eventi.refresh
+        # Directions: check whether Google Maps is installed.
+        LSApplicationQueriesSchemes:
+          - comgooglemaps
         CFBundleURLTypes:
           - CFBundleURLName: com.garoth93.eventi
             CFBundleURLSchemes:

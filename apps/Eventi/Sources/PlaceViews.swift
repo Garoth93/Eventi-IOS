@@ -148,16 +148,20 @@ struct PlaceMapCard: View {
                 }
                 .buttonStyle(PressableStyle())
                 .accessibilityLabel("Mostra sul globo")
-                Button {
-                    if let url = Self.directionsURL(place) { openURL(url) }
+                // Tap: Google Maps (app if installed, else the web);
+                // long press: choose Google Maps or Apple Maps.
+                Menu {
+                    Button { Directions.openGoogle(place) } label: { Label("Google Maps", systemImage: "g.circle") }
+                    Button { if let url = Self.directionsURL(place) { openURL(url) } } label: { Label("Mappe di Apple", systemImage: "map") }
                 } label: {
                     Image(systemName: "arrow.triangle.turn.up.right.diamond.fill").font(.system(size: 17, weight: .semibold))
                         .frame(width: 40, height: 40)
                         .foregroundStyle(tones.onAccent)
                         .background(tones.accent, in: Circle())
+                } primaryAction: {
+                    Directions.openGoogle(place)
                 }
-                .buttonStyle(PressableStyle())
-                .accessibilityLabel("Indicazioni in Mappe")
+                .accessibilityLabel("Naviga con Google Maps")
             }
             .padding(12)
             .background(m3.surfaceContainerLow)
@@ -165,6 +169,7 @@ struct PlaceMapCard: View {
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
     }
 
+    /// Apple Maps directions.
     static func directionsURL(_ p: GeoPlace) -> URL? {
         var c = URLComponents(string: "maps://")
         c?.queryItems = [URLQueryItem(name: "daddr", value: "\(p.latitude),\(p.longitude)"),
@@ -205,6 +210,31 @@ struct PlaceStatusRow: View {
             Button(action: onChoose) {
                 Label("Scegli sulla mappa", systemImage: "map").font(.footnote.weight(.semibold))
             }
+        }
+    }
+}
+
+/// Directions in Google Maps: the app when installed (needs
+/// `comgooglemaps` in LSApplicationQueriesSchemes), otherwise Google Maps on
+/// the web (which hands over to the app when it can).
+enum Directions {
+    static func googleAppURL(_ p: GeoPlace) -> URL? {
+        URL(string: "comgooglemaps://?daddr=\(p.latitude),\(p.longitude)&directionsmode=driving")
+    }
+
+    static func googleWebURL(_ p: GeoPlace) -> URL? {
+        var c = URLComponents(string: "https://www.google.com/maps/dir/")
+        c?.queryItems = [URLQueryItem(name: "api", value: "1"),
+                         URLQueryItem(name: "destination", value: "\(p.latitude),\(p.longitude)")]
+        return c?.url
+    }
+
+    @MainActor
+    static func openGoogle(_ p: GeoPlace) {
+        if let app = googleAppURL(p), UIApplication.shared.canOpenURL(app) {
+            UIApplication.shared.open(app)
+        } else if let web = googleWebURL(p) {
+            UIApplication.shared.open(web)
         }
     }
 }
